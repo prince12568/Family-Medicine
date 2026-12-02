@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Family Medicine Card & Cost Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Layout idea: left rail on wide screens, bottom bar on phones. The tablet-strip card (notches + perforation) is the one bold motif; the rest stays quiet. */
+  --bg:#e9efee; --surface:#ffffff; --surface2:#f2f6f5; --ink:#10262a; --muted:#566b6f; --line:#d1dcdb;
+  --brand:#0a6b67; --brand-ink:#ffffff; --brand-soft:#d6eeeb;
+  --b:#b8430f; --b-soft:#fbe5da; --g:#157a45; --g-soft:#d9f1e3; --p:#5242bd; --p-soft:#e6e2fa; --u:#5f6f72; --u-soft:#e4eaea;
+  --warn:#7d5200; --warn-soft:#fcefcf; --bad:#a8231b; --bad-soft:#fbe2df;
+  --f-d:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif; --f-b:'IBM Plex Sans','Segoe UI',system-ui,sans-serif; --f-m:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0b1a1c; --surface:#132629; --surface2:#0f2022; --ink:#e5efee; --muted:#94acae; --line:#264245;
+  --brand:#45c4ba; --brand-ink:#04211f; --brand-soft:#123a3a;
+  --b:#f39565; --b-soft:#3a2216; --g:#52cd8a; --g-soft:#12331f; --p:#a597ff; --p-soft:#241f4d; --u:#9fb2b4; --u-soft:#1c3033;
+  --warn:#f1c260; --warn-soft:#3a2d0c; --bad:#ff8f86; --bad-soft:#40201d; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0b1a1c; --surface:#132629; --surface2:#0f2022; --ink:#e5efee; --muted:#94acae; --line:#264245;
+  --brand:#45c4ba; --brand-ink:#04211f; --brand-soft:#123a3a;
+  --b:#f39565; --b-soft:#3a2216; --g:#52cd8a; --g-soft:#12331f; --p:#a597ff; --p-soft:#241f4d; --u:#9fb2b4; --u-soft:#1c3033;
+  --warn:#f1c260; --warn-soft:#3a2d0c; --bad:#ff8f86; --bad-soft:#40201d; color-scheme:dark;}
+
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--f-b);-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:var(--f-d);line-height:1.15;margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:clamp(28px,6vw,44px);font-weight:800}
+h2{font-size:22px;font-weight:700}
+h3{font-size:17px;font-weight:700}
+p{margin:0}
+a{color:var(--brand)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px;border-radius:6px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.mono{font-family:var(--f-m);font-variant-numeric:tabular-nums}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+small{color:var(--muted);font-size:12.5px}
+
+/* shell */
+.app{min-height:100vh;display:block}
+.side{display:none}
+.main{min-width:0;padding-bottom:84px}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+.top .brand{font:700 15px var(--f-d);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who{display:flex;align-items:center;gap:8px;font-size:13px}
+.who b{font-weight:600}
+.avatar{width:30px;height:30px;border-radius:50%;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;font:700 12px var(--f-m);overflow:hidden;flex:none}
+.avatar img{width:100%;height:100%;object-fit:cover}
+#view{padding:20px 16px 32px;max-width:1020px;margin:0 auto;outline:none}
+.bottom{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.bottom a,.bottom button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;font-size:11px;text-decoration:none;color:var(--muted);background:none;border:0;cursor:pointer;min-height:54px}
+.bottom [aria-current="page"]{color:var(--brand);font-weight:600}
+.ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+@media (min-width:960px){
+  .app{display:grid;grid-template-columns:272px 1fr}
+  .side{display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;overflow:auto;padding:20px 14px;background:var(--surface);border-right:1px solid var(--line)}
+  .side .logo{font:800 19px/1.1 var(--f-d);padding:4px 10px 16px}
+  .side .logo span{display:block;font:500 12px var(--f-b);color:var(--muted);margin-top:4px;letter-spacing:0}
+  .side a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;text-decoration:none;color:var(--ink);font-size:14px}
+  .side a:hover{background:var(--surface2)}
+  .side a[aria-current="page"]{background:var(--brand-soft);color:var(--brand);font-weight:600}
+  .bottom{display:none}
+  .main{padding-bottom:0}
+  #view{padding:28px 32px 48px}
+}
+
+/* generic */
+.head{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
+.head p{color:var(--muted);margin-top:4px;max-width:62ch}
+.stack{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sp{flex:1}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+.card+.card,.sect{margin-top:16px}
+.sect{margin-top:26px}
+.sect>h2{margin-bottom:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);cursor:pointer;font-weight:600;text-decoration:none;color:var(--ink)}
+.btn:hover{border-color:var(--brand)}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn.sm{min-height:34px;padding:0 12px;font-size:13px;border-radius:8px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.ic{width:40px;height:40px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);cursor:pointer;font-size:20px;line-height:1}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap;background:var(--u-soft);color:var(--u)}
+.chip i{font-style:normal;font-size:9px}
+.c-b{background:var(--b-soft);color:var(--b)} .c-g{background:var(--g-soft);color:var(--g)} .c-p{background:var(--p-soft);color:var(--p)} .c-u{background:var(--u-soft);color:var(--u)}
+.chip.ok{background:var(--g-soft);color:var(--g)} .chip.warn{background:var(--warn-soft);color:var(--warn)} .chip.bad{background:var(--bad-soft);color:var(--bad)}
+.banner{border-radius:12px;padding:12px 14px;font-size:14px;border:1px solid transparent}
+.banner.info{background:var(--brand-soft);color:var(--ink);border-color:var(--brand)}
+.banner.warn{background:var(--warn-soft);color:var(--ink);border-color:var(--warn)}
+.banner.demo{background:var(--p-soft);border-color:var(--p);color:var(--ink)}
+.banner b{font-weight:600}
+.banner+*{margin-top:14px}
+.kicker{font:500 12px var(--f-m);text-transform:uppercase;letter-spacing:.08em;color:var(--brand)}
+
+/* tiles */
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0;display:flex;flex-direction:column;gap:4px}
+.tile .l{font-size:12.5px;color:var(--muted);font-weight:500}
+.tile .v{font:700 clamp(22px,4.4vw,30px)/1.1 var(--f-d);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tile .n{font-size:12px;color:var(--muted)}
+.tile.need .v{font-size:16px;color:var(--warn)}
+.tile.hero{border-color:var(--brand);box-shadow:inset 4px 0 0 var(--brand)}
+a.tile{text-decoration:none;color:inherit}
+a.tile:hover{border-color:var(--brand)}
+.sec-tile{flex-direction:row;align-items:center;gap:12px;min-height:64px}
+.sec-tile .ico{color:var(--brand)}
+.sec-tile b{font-weight:600;font-size:14.5px}
+.sec-tile .no{font:500 11px var(--f-m);color:var(--muted);margin-left:auto}
+
+/* forms */
+.form{display:grid;gap:14px}
+.fgrid{display:grid;gap:14px;grid-template-columns:1fr}
+@media (min-width:640px){.fgrid{grid-template-columns:1fr 1fr}.fgrid .wide{grid-column:1/-1}}
+.fld{display:flex;flex-direction:column;gap:5px;min-width:0}
+.fld label{font-size:13.5px;font-weight:600}
+.fld label em{color:var(--bad);font-style:normal;margin-left:3px}
+.fld input,.fld select,.fld textarea{min-height:44px;padding:9px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);width:100%}
+.fld textarea{min-height:84px;resize:vertical}
+.fld input[type=file]{padding:8px}
+.fld input:read-only{background:var(--surface2);color:var(--muted)}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:14px}
+.chk input{width:20px;height:20px;margin-top:2px;flex:none}
+.form-err{color:var(--bad);background:var(--bad-soft);padding:10px 12px;border-radius:10px;font-size:14px;display:none}
+.form-err.on{display:block}
+.calc{background:var(--surface2);border:1px dashed var(--line);border-radius:10px;padding:10px 12px;font-size:13.5px;display:flex;flex-wrap:wrap;gap:6px 18px}
+.calc b{font-family:var(--f-m);font-weight:500}
+fieldset{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0;min-width:0}
+legend{font-weight:600;font-size:13.5px;padding:0 6px}
+
+/* tables */
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600;white-space:nowrap}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+tfoot td{font-weight:700;border-bottom:0}
+.empty{padding:22px;text-align:center;color:var(--muted);border:1.5px dashed var(--line);border-radius:14px}
+
+/* bars */
+.sbar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--u-soft)}
+.sbar i{display:block;height:100%}
+.s-b{background:var(--b)} .s-g{background:var(--g)} .s-p{background:var(--p)} .s-u{background:var(--u)}
+.s-p{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.35) 0 3px,transparent 3px 6px)}
+.s-g{background-image:radial-gradient(rgba(255,255,255,.4) 1.2px,transparent 1.6px);background-size:6px 6px}
+.s-u{opacity:.7}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--muted)}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--u)}
+.legend .lb::before{background:var(--b)} .legend .lg::before{background:var(--g)} .legend .lp::before{background:var(--p)}
+.mrow{display:grid;grid-template-columns:minmax(110px,170px) 1fr auto;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.mrow:last-child{border-bottom:0}
+.mrow .nm{min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mrow .nm small{display:block;font-weight:400}
+.cols{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;align-items:end;height:190px;padding-top:8px}
+.col{display:flex;flex-direction:column;justify-content:flex-end;height:100%;min-width:0;text-align:center;font-size:11px;color:var(--muted)}
+.col .stk{display:flex;flex-direction:column-reverse;width:100%;border-radius:5px 5px 0 0;overflow:hidden;min-height:2px}
+.col .stk i{display:block}
+.col b{font:500 10px var(--f-m);color:var(--ink);margin-bottom:3px;overflow:hidden}
+.mbar{display:flex;gap:8px;align-items:center}
+.mbar input{min-height:40px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;background:var(--surface)}
+
+/* tabs */
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{padding:7px 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--surface);cursor:pointer;font-size:13.5px;font-weight:600}
+.tab[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+
+/* medicine card (tablet-strip motif) */
+.mcard{--n:11px;position:relative;background:var(--surface);border:1.5px solid var(--ink);border-radius:16px;overflow:hidden;max-width:420px;width:100%}
+.mc-top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 16px;background:var(--brand);color:var(--brand-ink)}
+.mc-app{font:800 14px/1.1 var(--f-d)} .mc-app span{display:block;font:500 11px var(--f-b);opacity:.85}
+.mc-body{display:grid;grid-template-columns:1fr 128px;gap:14px;padding:16px;align-items:center}
+.mc-body dl{margin:0;display:grid;gap:7px}
+.mc-body dt{font:500 10px var(--f-m);text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.mc-body dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.mc-body dd.big{font:800 20px/1.1 var(--f-d)}
+.mc-qr{width:128px;height:128px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+.mc-qr svg{display:block;width:100%;height:100%}
+.mc-perf{border-top:2px dashed var(--line);margin:0 16px;position:relative;height:0}
+.mc-perf::before,.mc-perf::after{content:"";position:absolute;top:calc(var(--n)*-1 - 1px);width:calc(var(--n)*2);height:calc(var(--n)*2);border-radius:50%;background:var(--bg);border:1.5px solid var(--ink)}
+.mc-perf::before{left:calc(-16px - var(--n))} .mc-perf::after{right:calc(-16px - var(--n))}
+.mcard .mc-body{padding-bottom:20px}
+.mc-foot{display:flex;justify-content:space-between;gap:8px;padding:10px 16px 12px;font:500 11px var(--f-m);color:var(--muted)}
+.mcard.off .mc-qr{opacity:.25;filter:grayscale(1)}
+.mcard .stamp{position:absolute;left:14px;top:46%;transform:rotate(-8deg);border:3px solid var(--bad);color:var(--bad);font:800 20px var(--f-d);padding:2px 10px;border-radius:8px;background:var(--surface);z-index:3;display:none}
+.mcard.off .stamp{display:block}
+.cards{display:grid;gap:18px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));justify-items:start}
+
+/* gate (pre-login) */
+.gate{min-height:100vh;display:grid;gap:28px;align-content:center;max-width:1020px;margin:0 auto;padding:28px 18px 40px}
+.gate-card{display:flex;flex-direction:column;gap:16px}
+.gate .sub{font-size:17px;color:var(--muted);max-width:46ch}
+.gate .stack{max-width:340px}
+.demo-strip{border-top:1.5px dashed var(--line);padding-top:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:14px;max-width:460px}
+.gate-art{display:flex;justify-content:center}
+@media (min-width:900px){.gate{grid-template-columns:1.1fr .9fr;align-items:center}}
+.gate .card{max-width:560px}
+
+/* modal / toast */
+#modal{position:fixed;inset:0;z-index:100;display:none;align-items:flex-end;justify-content:center;background:rgba(5,15,16,.55);padding:0}
+#modal.on{display:flex}
+.sheet{background:var(--surface);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:20px 18px calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+@media (min-width:640px){#modal{align-items:center;padding:20px}.sheet{border-radius:18px}}
+.sheet img.big{max-width:100%;border-radius:10px}
+.sheet video{width:100%;border-radius:12px;background:#000;max-height:260px}
+#toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:120;display:none;max-width:90vw}
+#toast.on{display:block}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+.thumb{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface);padding:0;cursor:pointer;text-align:left}
+.thumb img{width:100%;height:96px;object-fit:cover;display:block}
+.thumb span{display:block;padding:6px 8px;font-size:12px;color:var(--muted)}
+.list{display:flex;flex-direction:column;gap:10px}
+.item{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:flex-start;justify-content:space-between;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.item .t{font-weight:600}
+.item .meta{font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:2px}
+.pickers{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.cmp{border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden}
+.cmp>header{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;padding:12px 14px;background:var(--surface2);border-bottom:1px solid var(--line)}
+.cmp>footer{padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;border-top:1px solid var(--line)}
+.steps{counter-reset:s;display:grid;gap:12px;padding:0;list-style:none;margin:0}
+.steps li{counter-increment:s;display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:start}
+.steps li::before{content:counter(s);width:34px;height:34px;border-radius:50%;background:var(--brand);color:var(--brand-ink);display:grid;place-items:center;font:700 14px var(--f-m)}
+.steps b{display:block}
+@media (prefers-reduced-motion:no-preference){.tile,.btn{transition:border-color .15s,filter .15s}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div id="modal" role="dialog" aria-modal="true"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* Minimal QR Code encoder: byte mode, error-correction level M, versions 1-10. */
+const QRM = (() => {
+  const ECC = [-1,10,16,26,18,24,16,18,22,22,26];
+  const BLK = [-1,1,1,1,2,2,4,4,4,5,5];
+  const raw = v => { let r = (16*v+128)*v+64; if (v >= 2) { const n = Math.floor(v/7)+2; r -= (25*n-10)*n-55; if (v >= 7) r -= 36; } return r; };
+  const mul = (x,y) => { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z; };
+  const divisor = n => { const r = new Array(n).fill(0); r[n-1] = 1; let root = 1; for (let i = 0; i < n; i++) { for (let j = 0; j < n; j++) { r[j] = mul(r[j], root); if (j+1 < n) r[j] ^= r[j+1]; } root = mul(root, 2); } return r; };
+  const remainder = (data, div) => { const r = new Array(div.length).fill(0); for (const b of data) { const f = b ^ r.shift(); r.push(0); div.forEach((c,i) => { r[i] ^= mul(c, f); }); } return r; };
+  function penalty(M, N) {
+    let p = 0, dark = 0;
+    for (let a = 0; a < N; a++) for (let dir = 0; dir < 2; dir++) {
+      let run = 1;
+      for (let i = 1; i < N; i++) {
+        const x = dir ? M[i][a] : M[a][i], y = dir ? M[i-1][a] : M[a][i-1];
+        if (x === y) { run++; if (run === 5) p += 3; else if (run > 5) p++; } else run = 1;
+      }
+    }
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      if (M[y][x]) dark++;
+      if (x < N-1 && y < N-1 && M[y][x] === M[y][x+1] && M[y][x] === M[y+1][x] && M[y][x] === M[y+1][x+1]) p += 3;
+    }
+    return p + Math.floor(Math.abs(dark*20 - N*N*10) / (N*N)) * 10;
+  }
+  function encode(text) {
+    const bytes = Array.from(new TextEncoder().encode(text));
+    let ver = 1, cap = 0;
+    for (; ver <= 10; ver++) { cap = Math.floor(raw(ver)/8) - ECC[ver]*BLK[ver]; if (4 + (ver < 10 ? 8 : 16) + bytes.length*8 <= cap*8) break; }
+    if (ver > 10) throw new Error('QR text too long');
+    const bits = [];
+    const push = (v, n) => { for (let i = n-1; i >= 0; i--) bits.push((v >>> i) & 1); };
+    push(4, 4); push(bytes.length, ver < 10 ? 8 : 16); bytes.forEach(b => push(b, 8));
+    push(0, Math.min(4, cap*8 - bits.length)); push(0, (8 - bits.length % 8) % 8);
+    for (let pad = 0xEC; bits.length < cap*8; pad ^= 0xEC ^ 0x11) push(pad, 8);
+    const data = [];
+    for (let i = 0; i < bits.length; i += 8) data.push(parseInt(bits.slice(i, i+8).join(''), 2));
+    const nb = BLK[ver], el = ECC[ver], rc = Math.floor(raw(ver)/8), ns = nb - rc % nb, sl = Math.floor(rc/nb);
+    const div = divisor(el), blocks = [];
+    for (let i = 0, k = 0; i < nb; i++) {
+      const dat = data.slice(k, k + sl - el + (i < ns ? 0 : 1)); k += dat.length;
+      const ecc = remainder(dat, div);
+      if (i < ns) dat.push(0);
+      blocks.push(dat.concat(ecc));
+    }
+    const all = [];
+    for (let i = 0; i < blocks[0].length; i++) blocks.forEach((b, j) => { if (i !== sl - el || j >= ns) all.push(b[i]); });
+    const N = ver*4 + 17;
+    const M = Array.from({length:N}, () => Array(N).fill(false));
+    const Fn = Array.from({length:N}, () => Array(N).fill(false));
+    const set = (x, y, d) => { M[y][x] = d; Fn[y][x] = true; };
+    for (let i = 0; i < N; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+    [[3,3],[N-4,3],[3,N-4]].forEach(([x,y]) => { for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+      const d = Math.max(Math.abs(dx), Math.abs(dy)), xx = x+dx, yy = y+dy;
+      if (xx >= 0 && xx < N && yy >= 0 && yy < N) set(xx, yy, d !== 2 && d !== 4);
+    } });
+    const na = ver > 1 ? Math.floor(ver/7) + 2 : 0;
+    if (na) {
+      const step = Math.ceil((ver*4+4)/(na*2-2))*2, pos = [6];
+      for (let p = N-7; pos.length < na; p -= step) pos.splice(1, 0, p);
+      pos.forEach((px, i) => pos.forEach((py, j) => {
+        if ((i === 0 && j === 0) || (i === 0 && j === na-1) || (i === na-1 && j === 0)) return;
+        for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(px+dx, py+dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+      }));
+    }
+    const fmt = mask => {
+      const d = mask; let r = d; for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537);
+      const b = ((d << 10) | r) ^ 0x5412, g = i => ((b >>> i) & 1) !== 0;
+      for (let i = 0; i <= 5; i++) set(8, i, g(i));
+      set(8, 7, g(6)); set(8, 8, g(7)); set(7, 8, g(8));
+      for (let i = 9; i < 15; i++) set(14-i, 8, g(i));
+      for (let i = 0; i < 8; i++) set(N-1-i, 8, g(i));
+      for (let i = 8; i < 15; i++) set(8, N-15+i, g(i));
+      set(8, N-8, true);
+    };
+    fmt(0);
+    if (ver >= 7) {
+      let r = ver; for (let i = 0; i < 12; i++) r = (r << 1) ^ ((r >>> 11) * 0x1F25);
+      const b = (ver << 12) | r;
+      for (let i = 0; i < 18; i++) { const c = ((b >>> i) & 1) !== 0, a = N-11 + i % 3, q = Math.floor(i/3); set(a, q, c); set(q, a, c); }
+    }
+    let bi = 0;
+    for (let right = N-1; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      for (let vert = 0; vert < N; vert++) for (let j = 0; j < 2; j++) {
+        const x = right - j, up = ((right+1) & 2) === 0, y = up ? N-1-vert : vert;
+        if (!Fn[y][x] && bi < all.length*8) { M[y][x] = ((all[bi >>> 3] >>> (7 - (bi & 7))) & 1) !== 0; bi++; }
+      }
+    }
+    const maskFn = [(x,y)=>(x+y)%2===0,(x,y)=>y%2===0,(x,y)=>x%3===0,(x,y)=>(x+y)%3===0,(x,y)=>(Math.floor(x/3)+Math.floor(y/2))%2===0,(x,y)=>x*y%2+x*y%3===0,(x,y)=>(x*y%2+x*y%3)%2===0,(x,y)=>((x+y)%2+x*y%3)%2===0];
+    const apply = m => { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!Fn[y][x] && maskFn[m](x, y)) M[y][x] = !M[y][x]; };
+    let best = 0, bestP = Infinity;
+    for (let m = 0; m < 8; m++) { apply(m); fmt(m); const p = penalty(M, N); if (p < bestP) { bestP = p; best = m; } apply(m); }
+    apply(best); fmt(best);
+    return { size: N, modules: M };
+  }
+  function svg(text, opt = {}) {
+    const q = encode(text), b = opt.border ?? 3, n = q.size + b*2;
+    let d = '';
+    q.modules.forEach((row, y) => row.forEach((on, x) => { if (on) d += `M${x+b} ${y+b}h1v1h-1z`; }));
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges" role="img" aria-label="${opt.label || 'QR code'}"><rect width="${n}" height="${n}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+  }
+  return { encode, svg };
+})();
+
+</script>
+<script>
+(function(){
+'use strict';
+/* ============ helpers ============ */
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const INR=n=>{const v=Math.round((n||0)*100)/100;return'₹'+v.toLocaleString('en-IN',{minimumFractionDigits:Number.isInteger(v)?0:2,maximumFractionDigits:2});};
+const UNIT=n=>'₹'+Number(n||0).toFixed(2);
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());};
+const curYM=()=>today().slice(0,7);
+const addM=(s,n)=>{let y=+s.slice(0,4),m=+s.slice(5,7)+n;y+=Math.floor((m-1)/12);m=((m-1)%12+12)%12+1;return y+'-'+pad(m);};
+const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const mLabel=s=>MN[+s.slice(5,7)-1]+' '+s.slice(0,4);
+const monthsIn=(a,b)=>{const r=[];for(let m=a;m<=b&&r.length<600;m=addM(m,1))r.push(m);return r;};
+const daysBetween=(a,b)=>(Date.parse(b)-Date.parse(a))/864e5;
+const rnd=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return a;};
+const hex=n=>Array.from(rnd(n),b=>b.toString(16).padStart(2,'0')).join('');
+const ALN='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const code=n=>Array.from(rnd(n),b=>ALN[b%ALN.length]).join('');
+const uid=p=>p+'-'+hex(4);
+async function sha(s){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');}catch(e){return null;}}
+const digits=s=>String(s||'').replace(/\D/g,'').slice(-10);
+
+const CATS=['Branded','Generic','PMBJP-listed','Unknown'];
+const CK={'Branded':'b','Generic':'g','PMBJP-listed':'p','Unknown':'u'};
+const GLYPH={b:'▲',g:'●',p:'◆',u:'○'};
+const MAX_MEMBERS=5;           // raise this number for a future version with more members
+const DEMO_OTP='123456';
+const PAYLOAD='FMC1:';
+const FORMS=['Tablet','Capsule','Syrup','Suspension','Injection','Drops','Ointment / cream','Inhaler','Other'];
+const RELEASE=[['','Not applicable / not stated'],['Immediate-release','Immediate-release'],['Extended-release','Extended-release'],['Sustained-release','Sustained-release'],['Delayed-release','Delayed-release'],['Other','Other']];
+
+/* ============ state ============ */
+const KEY='fmc-prototype-v1';
+const blank=()=>({v:1,household:null,pw:null,members:[],income:[],catalogue:[],meds:[],purchases:[],prices:[],docs:[],audit:[],demo:false,auth:null});
+let S=(()=>{try{const t=localStorage.getItem(KEY);if(t)return Object.assign(blank(),JSON.parse(t));}catch(e){}return blank();})();
+let warned=false;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){if(!warned){warned=true;toast('This browser cannot store more data. Changes last until you close the page.');}}}
+const ui={month:curYM(),view:null,editMember:null,expMode:'month',proj:{basis:'month',custom:''},rep:{type:'individual',mode:'month',from:curYM(),to:curYM(),member:null},confirm:null,stream:null};
+
+const isAdmin=()=>!!S.auth&&S.auth.role==='admin';
+const mById=id=>S.members.find(m=>m.id===id);
+const me=()=>S.auth?mById(S.auth.memberId):null;
+const shared=m=>m.consent===true;
+const canFamily=()=>isAdmin()||(me()&&me().permission==='family'&&shared(me()));
+const dispName=m=>m.display||m.name;
+const initials=n=>String(n||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
+function log(a){S.audit.unshift({t:new Date().toISOString(),by:me()?me().name+' ('+me().id+')':'System',a});S.audit=S.audit.slice(0,200);}
+function target(){const a=me();if(!a)return null;if(!isAdmin())return a;const m=mById(ui.view)||a;return(m.id===a.id||shared(m))?m:a;}
+function scope(){return isAdmin()?S.members.filter(shared):me()?[me()]:[];}
+
+/* ============ money logic ============ */
+const unitsOf=p=>(+p.qty||0)*(+p.packSize||0);
+const inP=(d,P)=>{const k=String(d).slice(0,7);return k>=P.from&&k<=P.to;};
+const purchasesOf=(id,P)=>S.purchases.filter(p=>p.memberId===id&&inP(p.date,P));
+function byCat(list){const r={Branded:0,Generic:0,'PMBJP-listed':0,Unknown:0,total:0,count:list.length};list.forEach(p=>{const c=CATS.includes(p.category)?p.category:'Unknown';const t=+p.total||0;r[c]+=t;r.total+=t;});return r;}
+function contribution(id,month){let best=null;S.income.filter(c=>c.memberId===id).forEach(c=>{const fm=c.from.slice(0,7);const ok=c.period==='single'?fm===month:fm<=month;if(!ok)return;if(!best||c.from>best.from||(c.from===best.from&&c.updated>=best.updated))best=c;});return best?+best.amount:0;}
+function incomeFor(P){const months=monthsIn(P.from,P.to);let total=0;const per={};S.members.forEach(m=>{let s=0;months.forEach(mo=>{s+=contribution(m.id,mo);});per[m.id]=s;total+=s;});return{total,per,n:months.length};}
+function familyMetrics(P){const inc=incomeFor(P);const per={};let total=0;S.members.filter(shared).forEach(m=>{const c=byCat(purchasesOf(m.id,P));per[m.id]=c;total+=c.total;});return{inc,per,total,burden:inc.total>0?total/inc.total*100:null,balance:inc.total>0?inc.total-total:null,excluded:S.members.filter(m=>!shared(m))};}
+const norm=x=>String(x||'').trim().toLowerCase().replace(/\s+/g,' ');
+const keyOf=o=>[o.ingredient,o.strength,o.form,o.release].map(norm).join('|');
+const complete=o=>!!(norm(o.ingredient)&&norm(o.strength)&&norm(o.form));
+function altFor(p){if(!complete(p))return null;const k=keyOf(p);return S.prices.filter(r=>r.verified&&r.category!=='Branded'&&keyOf(r)===k).sort((a,b)=>a.unitPrice-b.unitPrice)[0]||null;}
+function potential(id,P){const items=[];let total=0;purchasesOf(id,P).forEach(p=>{if(p.category!=='Branded')return;const alt=altFor(p),u=unitsOf(p);if(!alt||!u)return;const pu=p.total/u,d=pu-alt.unitPrice;if(d<=0)return;items.push({p,alt,pu,u,saving:d*u});total+=d*u;});return{items,total};}
+function actual(id,P){const items=[];let total=0;const used=new Set();const all=S.purchases.filter(p=>p.memberId===id&&p.verification==='Verified'&&complete(p)).sort((a,b)=>a.date.localeCompare(b.date));
+  all.forEach(p=>{if(!inP(p.date,P)||p.category==='Branded'||p.category==='Unknown')return;const u=unitsOf(p);if(!u)return;
+    const prev=all.filter(q=>q.category==='Branded'&&keyOf(q)===keyOf(p)&&q.date<p.date&&!used.has(q.id)&&daysBetween(q.date,p.date)<=100&&Math.abs(unitsOf(q)-u)/u<=0.1).pop();
+    if(!prev)return;const bu=prev.total/unitsOf(prev),gu=p.total/u;if(bu<=gu)return;used.add(prev.id);const s=(bu-gu)*u;items.push({from:prev,to:p,bu,gu,u,saving:s});total+=s;});
+  return{items,total};}
+function comparisons(){const g={};S.prices.forEach(r=>{(g[keyOf(r)]=g[keyOf(r)]||[]).push(r);});
+  return Object.values(g).map(rs=>{const by=c=>rs.filter(r=>r.category===c).sort((a,b)=>a.unitPrice-b.unitPrice);
+    const br=by('Branded'),alts=[...by('Generic'),...by('PMBJP-listed')].sort((a,b)=>a.unitPrice-b.unitPrice);
+    const b0=br.find(r=>r.verified)||br[0],a0=alts.find(r=>r.verified)||alts[0];
+    const ok=!!(b0&&a0&&b0.verified&&a0.verified&&complete(rs[0]));
+    return{rs,b0,a0,ok,diff:ok?b0.unitPrice-a0.unitPrice:null,reason:!b0?'No branded price recorded':!a0?'No generic or PMBJP price recorded':!complete(rs[0])?'Ingredient, strength or dosage form missing':!(b0.verified&&a0.verified)?'Source or product match not yet checked':''};}).sort((a,b)=>norm(a.rs[0].ingredient).localeCompare(norm(b.rs[0].ingredient)));}
+function catId(o){const k=[o.name||o.brand,o.ingredient,o.strength,o.form,o.release,o.category].map(norm).join('|');let c=S.catalogue.find(x=>x._k===k);if(!c){c={id:'MED'+String(S.catalogue.length+1).padStart(3,'0'),_k:k,product:o.name||o.brand||'',ingredient:o.ingredient||'',strength:o.strength||'',form:o.form||'',release:o.release||'',category:o.category,manufacturer:o.manufacturer||'',verification:o.verification||'Unverified'};S.catalogue.push(c);}return c.id;}
+
+/* ============ UI atoms ============ */
+const ICONS={home:'<path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/>',card:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v0M14 20h3M20 17v4"/>',records:'<path d="M8 6h12M8 12h12M8 18h12M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',plus:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',cart:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',compare:'<path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/>',family:'<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20a6 6 0 0112 0M15 15.5a5 5 0 016 4.5"/>',income:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 14.5h2"/>',expense:'<path d="M5 20V10M12 20V4M19 20v-7"/>',savings:'<path d="M12 3v18M16.5 7H10a3 3 0 000 6h4a3 3 0 010 6H7"/>',reports:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/>',profile:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/>',more:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>',upload:'<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',scan:'<path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M4 12h16"/>'};
+const ic=n=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]||''}</svg>`;
+const chip=c=>{const k=CK[c]||'u';return`<span class="chip c-${k}"><i>${GLYPH[k]}</i>${esc(c||'Unknown')}</span>`;};
+const vchip=v=>v==='Verified'?'<span class="chip ok">✓ Verified</span>':'<span class="chip warn">Unverified</span>';
+const fld=(n,l,o={})=>`<div class="fld ${o.cls||''}"><label for="${n}">${l}${o.req?'<em aria-hidden="true">*</em>':''}</label><input id="${n}" name="${n}" type="${o.type||'text'}" value="${esc(o.val??'')}" placeholder="${esc(o.ph||'')}" ${o.req?'required':''} ${o.extra||''}>${o.hint?`<small>${o.hint}</small>`:''}</div>`;
+const sel=(n,l,opts,o={})=>`<div class="fld ${o.cls||''}"><label for="${n}">${l}${o.req?'<em aria-hidden="true">*</em>':''}</label><select id="${n}" name="${n}" ${o.req?'required':''}>${opts.map(x=>{const[v,t]=Array.isArray(x)?x:[x,x];return`<option value="${esc(v)}"${String(v)===String(o.val??'')?' selected':''}>${esc(t)}</option>`;}).join('')}</select>${o.hint?`<small>${o.hint}</small>`:''}</div>`;
+const txa=(n,l,o={})=>`<div class="fld ${o.cls||''}"><label for="${n}">${l}</label><textarea id="${n}" name="${n}" placeholder="${esc(o.ph||'')}">${esc(o.val||'')}</textarea></div>`;
+const tile=(l,v,n,cls='')=>`<div class="tile ${cls}"><span class="l">${l}</span><span class="v">${v}</span>${n?`<span class="n">${n}</span>`:''}</div>`;
+const head=(t,s,right='')=>`<div class="head"><div><h1 style="font-size:clamp(24px,5vw,34px)">${t}</h1>${s?`<p>${s}</p>`:''}</div>${right}</div>`;
+const demoBanner=()=>S.demo?'<div class="banner demo"><b>Demo data.</b> Every name, amount and price here is fictional test data, not research findings. Clear it in Profile and Settings.</div>':'';
+const medNote='<div class="banner warn"><b>Cost comparison only.</b> This is not a medical recommendation. Any change to a prescribed medicine must be confirmed by a qualified prescriber or pharmacist.</div>';
+const err=f=>m=>{const e=$('.form-err',f);if(e){e.textContent=m;e.classList.add('on');e.scrollIntoView({block:'center'});}};
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),3200);}
+function modal(html){const m=$('#modal');m.innerHTML=`<div class="sheet">${html}</div>`;m.classList.add('on');const f=$('input,button,select',m);if(f)try{f.focus({preventScroll:true});}catch(e){}}
+function closeModal(){stopCam();const m=$('#modal');m.classList.remove('on');m.innerHTML='';}
+function ask(msg,fn,label='Delete'){ui.confirm=fn;modal(`<h3>Are you sure?</h3><p>${msg}</p><div class="row"><button class="btn danger" data-act="confirm-yes">${label}</button><button class="btn" data-act="close">Cancel</button></div>`);}
+function readImg(file,max=900,q=.65){return new Promise((res,rej)=>{if(!file||!file.size)return res(null);if(!/^image\//.test(file.type))return rej(new Error('Choose a photo or scan saved as an image.'));const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',q));};im.onerror=()=>rej(new Error('That image could not be read.'));im.src=fr.result;};fr.onerror=()=>rej(new Error('That file could not be read.'));fr.readAsDataURL(file);});}
+async function copyText(t){try{await navigator.clipboard.writeText(t);toast('Copied to clipboard');}catch(e){modal(`<h3>Copy manually</h3><p class="muted">This viewer blocked automatic copy. Select all and copy.</p><textarea id="ctext" rows="10" style="width:100%;font-family:var(--f-m);font-size:12px">${esc(t)}</textarea><button class="btn" data-act="close">Close</button>`);const a=$('#ctext');if(a){a.focus();a.select();}}}
+
+/* ============ navigation ============ */
+const NAV=[
+ {id:'home',l:'Home',i:'home'},{id:'card',l:'My QR Medicine Card',i:'card'},{id:'records',l:'My Medicine Records',i:'records'},
+ {id:'add-medicine',l:'Add Medicine',i:'plus'},{id:'add-purchase',l:'Add Purchase',i:'cart'},{id:'compare',l:'Branded vs. Generic Comparison',i:'compare'},
+ {id:'family',l:'Family Master Account',i:'family',need:canFamily},{id:'income',l:'Family Income',i:'income',need:isAdmin},
+ {id:'expense',l:'Medicine Expenditure',i:'expense'},{id:'savings',l:'Savings Report',i:'savings'},{id:'reports',l:'Monthly and Yearly Reports',i:'reports'},{id:'profile',l:'Profile and Settings',i:'profile'}];
+const navFor=()=>NAV.filter(n=>!n.need||n.need());
+const BOTTOM=['home','records','add-purchase','expense'];
+const EXTRA=['members','upload-rx','upload-bill','how'];
+function shell(route,body){
+  const nav=navFor(),a=me();
+  const links=nav.map(n=>`<a href="#${n.id}" ${route===n.id?'aria-current="page"':''}>${ic(n.i)}<span>${n.l}</span></a>`).join('');
+  const bot=BOTTOM.map(id=>{const n=nav.find(x=>x.id===id);return n?`<a href="#${n.id}" ${route===n.id?'aria-current="page"':''}>${ic(n.i)}<span>${({home:'Home',records:'Records','add-purchase':'Purchase',expense:'Expense'})[id]}</span></a>`:'';}).join('');
+  return`<div class="app"><aside class="side" aria-label="Main navigation"><div class="logo">Family Medicine Card<span>& Cost Tracker</span></div>${links}</aside>
+  <div class="main"><header class="top"><span class="brand">${esc(S.household.name)}</span><span class="who"><span class="avatar">${a.photo?`<img src="${a.photo}" alt="">`:esc(initials(a.name))}</span><span><b>${esc(a.name)}</b> <span class="chip ${isAdmin()?'c-p':'c-u'}">${isAdmin()?'Admin':'Member'}</span></span></span></header>
+  <main id="view" tabindex="-1">${demoBanner()}${body}</main></div>
+  <nav class="bottom" aria-label="Main navigation">${bot}<button data-act="more">${ic('more')}<span>More</span></button></nav></div>`;}
+
+/* ============ views: public ============ */
+const sampleCard=()=>cardHTML({name:'Sample Member',display:'Sample Member',id:'M000',city:'Nagpur'},{id:'C-SAMPLE',token:'SAMPLE-CARD-NOT-VALID',status:'Active'},'FAM-SAMPLE');
+function gate(inner){return`<div class="gate">${inner}</div>`;}
+const PUB={
+welcome(){return gate(`<div class="gate-card"><div class="kicker">Household medicine ledger</div><h1>Family Medicine Card & Cost Tracker</h1>
+ <p class="sub">Track individual medicine expenses, compare branded and generic medicine costs, and understand your family's medicine expenditure.</p>
+ <div class="stack"><button class="btn pri" data-act="go" data-to="create">Create Family Account</button><button class="btn" data-act="go" data-to="login">Login</button><button class="btn ghost" data-act="go" data-to="how">How It Works</button></div>
+ <div class="demo-strip"><span><b>Just looking?</b> Open a demo family with fictional data.</span><button class="btn sm" data-act="demo">Try the demo family</button></div>
+ <small>Prototype: data stays in this browser. <a href="index.html">About the project</a></small></div>
+ <div class="gate-art">${sampleCard()}</div>`);},
+how(){return gate(`<div class="gate-card" style="max-width:640px"><button class="btn sm ghost" data-act="go" data-to="welcome" style="align-self:flex-start">← Back</button><h1>How It Works</h1>${howBody()}</div>`);},
+create(){const id='FAM-'+code(6);return gate(`<div class="gate-card" style="max-width:680px"><button class="btn sm ghost" data-act="go" data-to="welcome" style="align-self:flex-start">← Back</button><h1>Create Family Account</h1><p class="sub">One account for the family. Each member then gets a separate QR medicine card.</p>
+ <form class="card form" data-submit="create" novalidate><div class="form-err" role="alert"></div><div class="fgrid">
+ ${fld('c_name','Family Account Name',{req:1,ph:'e.g. Sharma Family'})}${fld('c_id','Account ID',{val:id,extra:'readonly',hint:'Generated automatically'})}
+ ${fld('c_admin','Family Admin Name',{req:1})}${fld('c_mobile','Registered Mobile Number',{req:1,type:'tel',ph:'10-digit number',extra:'inputmode="numeric"'})}
+ ${fld('c_email','Email Address (optional)',{type:'email'})}${fld('c_pw','Password',{req:1,type:'password',hint:'At least 6 characters. You can also log in with an OTP.',extra:'autocomplete="new-password"'})}
+ ${fld('c_country','Country',{val:'India',req:1})}${fld('c_state','State',{req:1})}${fld('c_district','District',{req:1})}${fld('c_city','Primary City',{req:1})}
+ ${fld('c_date','Account Creation Date',{val:today(),extra:'readonly',hint:'Generated automatically'})}</div>
+ <button class="btn pri" type="submit">Create account</button></form></div>`);},
+login(){return gate(`<div class="gate-card" style="max-width:520px"><button class="btn sm ghost" data-act="go" data-to="welcome" style="align-self:flex-start">← Back</button><h1>Login</h1>
+ <form class="card form" data-submit="login" novalidate><div class="form-err" role="alert"></div>
+ <fieldset><legend>Sign in with</legend><div class="row"><label class="chk"><input type="radio" name="l_by" value="mobile" checked> Mobile number</label><label class="chk"><input type="radio" name="l_by" value="email"> Email address</label></div></fieldset>
+ ${fld('l_id','Mobile number or email',{req:1,extra:'autocomplete="username"'})}
+ <fieldset><legend>Verify with</legend><div class="row"><label class="chk"><input type="radio" name="l_how" value="pw" checked> Password</label><label class="chk"><input type="radio" name="l_how" value="otp"> OTP</label></div></fieldset>
+ ${fld('l_secret','Password or OTP',{req:1,type:'password',extra:'autocomplete="current-password"',hint:'Family members sign in with an OTP. This prototype sends no SMS: the demo OTP is '+DEMO_OTP+'.'})}
+ <button class="btn pri" type="submit">Login</button></form>
+ <div class="row"><button class="btn" data-act="scan">${ic('scan')} Scan a QR card</button><button class="btn ghost" data-act="demo">Try the demo family</button></div>
+ <small>Demo admin: mobile 9000000001, OTP ${DEMO_OTP}.</small></div>`);}
+};
+function howBody(){return`<ol class="steps">
+ <li><div><b>Create one Family Account</b>The Family Admin sets up the household and adds up to ${MAX_MEMBERS} members.</div></li>
+ <li><div><b>Every member gets a QR medicine card</b>Each card holds only a random code, never a name, medicine or phone number. Lost cards can be deactivated and regenerated.</div></li>
+ <li><div><b>Members record their own medicines and purchases</b>Prescription photos and pharmacy bills are attached to the member's own record, even from a different city.</div></li>
+ <li><div><b>The Family Master Account joins the records</b>Only members who have consented are included. Branded, generic and PMBJP-listed spending is kept apart.</div></li>
+ <li><div><b>Compare prices carefully</b>Products are compared only when ingredient, strength, dosage form and release type match and the source is checked. Otherwise the app shows "Comparison Not Verified".</div></li>
+ <li><div><b>See the burden on the shared budget</b>Medicine burden = monthly medicine spending ÷ the amount members contribute to the common household budget.</div></li></ol>
+ <div class="banner warn"><b>Not a medical tool.</b> It never recommends changing or stopping a prescribed medicine.</div>`;}
+
+/* ============ cards ============ */
+function cardHTML(m,c,famId){const k=c.status==='Active';
+  return`<article class="mcard ${k?'':'off'}" aria-label="Medicine card for ${esc(dispName(m))}"><div class="mc-top"><div class="mc-app">Family Medicine Card<span>& Cost Tracker</span></div><span class="chip ${k?'ok':'bad'}">${esc(c.status)}</span></div>
+  <div class="mc-body"><dl><div><dt>Family Account ID</dt><dd class="mono">${esc(famId||S.household.id)}</dd></div><div><dt>Member</dt><dd class="big">${esc(dispName(m))}</dd></div><div><dt>Member ID · City</dt><dd><span class="mono">${esc(m.id)}</span> · ${esc(m.city||'')}</dd></div></dl>
+  <div class="mc-qr">${QRM.svg(PAYLOAD+c.token,{label:'QR code for card '+c.id})}</div></div><span class="stamp">DEACTIVATED</span><div class="mc-perf"></div>
+  <div class="mc-foot"><span>${esc(c.id)}</span><span>Scan, log in, open your card</span></div></article>`;}
+const activeCard=id=>{const m=mById(id);return m?m.cards.find(c=>c.status==='Active')||m.cards[m.cards.length-1]:null;};
+function newCard(m){const n=(m.cards||[]).length+1;return{id:'C-'+m.id+'-'+n,token:hex(16),status:'Active',created:today()};}
+
+/* ============ views: app ============ */
+const periodM=()=>({from:ui.month,to:ui.month});
+const monthBar=()=>`<div class="mbar"><button class="ic" data-act="mprev" aria-label="Previous month">‹</button><label><span class="sr">Month</span><input type="month" id="mpick" value="${ui.month}"></label><button class="ic" data-act="mnext" aria-label="Next month">›</button></div>`;
+function finTiles(P,fm){const n=fm.inc.n,mo=n===1?'Monthly':'Period';const lab=n===1?'':` (${n} months)`;const need=fm.inc.total<=0;
+  return`<div class="grid g4">${tile(`Total Shared ${mo} Family Income${lab}`,INR(fm.inc.total),'Sum of contributions to the common budget',need?'need':'')}
+  ${tile(`Total ${mo} Family Medicine Expenditure${lab}`,INR(fm.total),`${S.members.filter(shared).length} of ${S.members.length} members included`)}
+  ${tile('Medicine Burden Percentage',need?'Income information required':fm.burden.toFixed(1)+'%','Medicine spending ÷ shared income',need?'need':'hero')}
+  ${tile('Balance After Medicine Expenditure',need?'Income information required':INR(fm.balance),'Balance after medicine expenses only',need?'need':'')}</div>
+  <p class="muted" style="margin-top:10px;font-size:13px">The balance is after medicine expenses only. It is not the family's actual savings or disposable income because other household expenses are not deducted.</p>
+  ${fm.excluded.length?`<div class="banner warn"><b>Not included:</b> ${fm.excluded.map(m=>esc(m.name)).join(', ')} ${fm.excluded.length>1?'have':'has'} not agreed to share records, so the family totals may be understated.</div>`:''}`;}
+function legend(){return'<div class="legend"><span class="lb">Branded ▲</span><span class="lg">Generic ●</span><span class="lp">PMBJP-listed ◆</span><span>Unknown ○</span></div>';}
+function sbar(c,max){const t=c.total||0;const w=max?t/max*100:100;return`<div class="sbar" style="width:${Math.max(w,t?3:0)}%" role="img" aria-label="Branded ${INR(c.Branded)}, Generic ${INR(c.Generic)}, PMBJP ${INR(c['PMBJP-listed'])}, Unknown ${INR(c.Unknown)}">${CATS.map(k=>c[k]>0?`<i class="s-${CK[k]}" style="width:${c[k]/t*100}%"></i>`:'').join('')}</div>`;}
+
+const VIEW={
+home(){return isAdmin()?homeAdmin():homeMember();},
+card(){const a=me();
+  const scan=`<div class="row" style="margin-top:14px"><button class="btn pri" data-act="scan">${ic('scan')} Scan a QR card</button></div>`;
+  if(!isAdmin()){const c=activeCard(a.id);return head('My QR Medicine Card','Show this card to open your medicine profile. It carries only a random code.')+`<div class="cards">${cardHTML(a,c)}</div>${scan}${qrNote()}`;}
+  return head('QR Medicine Cards','One card per member. Deactivate a lost card, then regenerate a new one.')+`<div class="cards">${S.members.map(m=>{const c=activeCard(m.id);return`<div class="stack" style="width:100%;max-width:420px">${cardHTML(m,c)}<div class="row"><button class="btn sm" data-act="card-toggle" data-id="${m.id}">${c.status==='Active'?'Deactivate':'Activate'}</button><button class="btn sm" data-act="card-regen" data-id="${m.id}">Regenerate</button><button class="btn sm ghost" data-act="open-card" data-id="${m.id}">Open</button></div></div>`;}).join('')}</div>${S.members.length<MAX_MEMBERS?`<p class="muted" style="margin-top:16px">${MAX_MEMBERS-S.members.length} more member${MAX_MEMBERS-S.members.length>1?'s':''} can be added in <a href="#members">Members</a>.</p>`:''}${scan}${qrNote()}`;},
+members(){const edit=ui.editMember?mById(ui.editMember):null;const full=S.members.length>=MAX_MEMBERS;
+  return head('Family Members',`${S.members.length} of ${MAX_MEMBERS} profiles added. Each member keeps a separate record.`)+
+  `<div class="list">${S.members.map(m=>`<div class="item"><div class="row" style="flex-wrap:nowrap"><span class="avatar">${m.photo?`<img src="${m.photo}" alt="">`:esc(initials(m.name))}</span><div><div class="t"><span class="mono">${m.id}</span> ${esc(m.name)}</div><div class="meta"><span>${esc(m.relation)}</span><span>${esc(m.city||'')}</span><span>${m.consent?'Shares records':'Not sharing records'}</span><span>${m.permission==='family'?'Can view family dashboard':'Own records only'}</span></div></div></div><button class="btn sm" data-act="edit-member" data-id="${m.id}">Edit</button></div>`).join('')}</div>
+  ${(!full||edit)?`<div class="sect"><h2>${edit?'Edit '+esc(edit.name):'Add member '+(S.members.length+1)}</h2>${memberForm(edit)}</div>`:'<div class="banner info" style="margin-top:16px">All five profiles are added. The structure allows more members in a future version.</div>'}`;},
+records(){const t=target();const meds=S.meds.filter(x=>x.memberId===t.id),pur=S.purchases.filter(x=>x.memberId===t.id).sort((a,b)=>b.date.localeCompare(a.date));
+  const docs=[...S.docs.filter(d=>d.memberId===t.id).map(d=>({src:d.file,cap:(d.type==='bill'?'Bill ':'Prescription ')+d.date})),...meds.filter(x=>x.presFile).map(x=>({src:x.presFile,cap:'Rx · '+x.name})),...pur.filter(x=>x.billFile).map(x=>({src:x.billFile,cap:'Bill · '+x.medName}))];
+  return head(isAdmin()&&t.id!==me().id?`${esc(t.name)}'s Medicine Records`:'My Medicine Records','Prescribed medicines, purchases and scanned documents for one person only.',`<div class="row"><a class="btn sm" href="#upload-rx">${ic('upload')} Upload prescription</a><a class="btn sm" href="#upload-bill">${ic('upload')} Upload bill</a></div>`)+picker()+
+  `<div class="sect" style="margin-top:0"><h2>Prescribed medicines</h2>${meds.length?`<div class="list">${meds.map(x=>`<div class="item"><div><div class="t">${esc(x.name)} ${x.strength?esc(x.strength):''}</div><div class="meta"><span>${esc(x.ingredient||'Ingredient not stated')}</span><span>${esc(x.form||'')}</span>${x.release?`<span>${esc(x.release)}</span>`:''}<span>${esc(x.freq||'Frequency not stated')}</span><span>Rx ${esc(x.presDate||'date not stated')}</span></div></div><div class="row">${chip(x.category)} ${vchip(x.verification)} <button class="btn sm danger" data-act="del" data-kind="meds" data-id="${x.id}">Delete</button></div></div>`).join('')}</div>`:'<div class="empty">No medicines recorded yet. <a href="#add-medicine">Add the first one</a>.</div>'}</div>
+  <div class="sect"><h2>Purchases</h2>${pur.length?`<div class="card scroll" style="padding:4px 8px"><table><thead><tr><th>Date</th><th>Medicine</th><th>Type</th><th class="r">Units</th><th class="r">MRP</th><th class="r">Paid</th><th>Bill</th><th></th></tr></thead><tbody>${pur.map(p=>`<tr><td class="mono">${p.date}</td><td>${esc(p.medName)} ${esc(p.strength||'')}<br><small>${esc(p.pharmacy||'')}</small></td><td>${chip(p.category)}</td><td class="r">${unitsOf(p)}</td><td class="r">${INR(p.qty*p.pricePerPack)}</td><td class="r"><b>${INR(p.total)}</b></td><td>${vchip(p.verification)}</td><td class="r">${p.verification!=='Verified'?`<button class="btn sm" data-act="verify" data-id="${p.id}">Mark checked</button> `:''}<button class="btn sm danger" data-act="del" data-kind="purchases" data-id="${p.id}">Delete</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No purchases yet. <a href="#add-purchase">Add a purchase</a>.</div>'}</div>
+  <div class="sect"><h2>Scanned documents</h2>${docs.length?`<div class="thumbs">${docs.map(d=>`<button class="thumb" data-act="view-doc" data-src="${d.src}"><img src="${d.src}" alt="${esc(d.cap)}"><span>${esc(d.cap)}</span></button>`).join('')}</div>`:'<div class="empty">No prescriptions or bills attached yet.</div>'}</div>`;},
+'add-medicine'(){const t=target();return head('Add New Medicine',`Recording for <b>${esc(t.name)}</b> (${t.id}).`)+picker()+`<form class="card form" data-submit="medicine" novalidate><div class="form-err" role="alert"></div><div class="banner info">Do not guess. If the ingredient, strength or release type is unclear on the prescription, leave it blank and keep the record as Unverified.</div><div class="fgrid">
+  ${fld('m_name','Medicine Name',{req:1,cls:'wide'})}${fld('m_ing','Active Ingredient / Generic Name',{hint:'Leave blank if you are not sure.'})}${fld('m_str','Strength',{ph:'e.g. 500 mg, 5 mg'})}
+  ${sel('m_form','Dosage Form',[['','Select'],...FORMS])}${sel('m_route','Route of Administration (optional)',[['','Not stated'],'Oral','Topical','Injection','Inhaled','Other'])}
+  ${sel('m_rel','Release Type',RELEASE)}${fld('m_qty','Prescribed Quantity',{ph:'e.g. 30 tablets'})}
+  ${fld('m_freq','Prescribed Frequency',{ph:'As written on the prescription',cls:'wide'})}${fld('m_doc','Prescriber Name (optional)')}${fld('m_pdate','Prescription Date',{type:'date',val:today()})}
+  <div class="fld wide"><label for="m_file">Prescription Upload (optional)</label><input id="m_file" name="m_file" type="file" accept="image/*" capture="environment"><small>Take a photo or choose a scan. Text extraction (OCR) arrives in a later version.</small></div>
+  ${sel('m_cat','Medicine Category',[['Unknown','Unknown / Not Verified'],'Branded','Generic','PMBJP-listed'],{val:'Unknown',hint:'Generic and PMBJP-listed are different. Do not assume a generic is PMBJP-listed.'})}
+  ${fld('m_man','Manufacturer (optional)')}${sel('m_ver','Verification',[['Unverified','Unverified'],['Verified','Checked against the prescription or label']],{val:'Unverified'})}${txa('m_notes','Notes',{cls:'wide'})}</div>
+  <button class="btn pri" type="submit">Save medicine</button></form>`;},
+'add-purchase'(){const t=target();const meds=S.meds.filter(x=>x.memberId===t.id);
+  return head('Add Medicine Purchase',`Linked automatically to <b>${esc(t.name)}</b> (${t.id}).`)+picker()+`<form class="card form" data-submit="purchase" novalidate><div class="form-err" role="alert"></div><div class="fgrid">
+  ${meds.length?sel('p_pick','Fill from a recorded medicine',[['','Choose (optional)'],...meds.map(x=>[x.id,x.name+' '+(x.strength||'')])],{cls:'wide'}):''}
+  ${fld('p_member','Member ID',{val:t.id,extra:'readonly'})}${fld('p_name','Medicine Name',{req:1})}${fld('p_ing','Active Ingredient',{hint:'Needed for a cost comparison.'})}${fld('p_str','Strength',{ph:'e.g. 500 mg'})}
+  ${sel('p_form','Dosage Form',[['','Select'],...FORMS])}${sel('p_rel','Release Type (if applicable)',RELEASE)}${fld('p_brand','Brand or Product Name')}
+  ${sel('p_cat','Medicine Category',[['Unknown','Unknown'],'Branded','Generic','PMBJP-listed'],{val:'Unknown'})}${fld('p_date','Purchase Date',{type:'date',val:today(),req:1})}
+  ${fld('p_qty','Quantity Purchased (packs)',{type:'number',req:1,val:'1',extra:'min="1" step="1" inputmode="numeric"'})}${fld('p_pack','Pack Size (units per pack)',{type:'number',req:1,val:'10',extra:'min="1" step="1" inputmode="numeric"',hint:'Tablets, capsules or ml in one pack.'})}
+  ${fld('p_mrp','Price per Pack (printed MRP, ₹)',{type:'number',req:1,extra:'min="0" step="any" inputmode="decimal"'})}${fld('p_total','Total Amount Paid (₹)',{type:'number',req:1,extra:'min="0" step="any" inputmode="decimal"',hint:'What you actually paid, after any discount.'})}
+  <div class="calc wide" id="p_calc" aria-live="polite"></div>
+  ${fld('p_pharm','Pharmacy Name (optional)')}${fld('p_loc','Pharmacy Location (optional)')}
+  <div class="fld wide"><label for="p_file">Bill or Invoice Photo</label><input id="p_file" name="p_file" type="file" accept="image/*" capture="environment"></div>
+  ${sel('p_pay','Payment Type (optional)',['','Cash','UPI','Card','Other'])}${fld('p_by','Entered By',{val:me().name+' ('+me().id+')',extra:'readonly'})}
+  ${sel('p_ver','Verification Status',[['Unverified','Unverified (default)'],['Verified','Verified: details checked against the bill']],{val:'Unverified',hint:'An uploaded bill is not verified until its details have been checked.',cls:'wide'})}</div>
+  <button class="btn pri" type="submit">Save purchase</button></form>`;},
+'upload-rx'(){return uploadView('rx');},
+'upload-bill'(){return uploadView('bill');},
+compare(){const cs=comparisons();
+  return head('Compare Branded and Generic Medicine Costs','Products are compared only when ingredient, strength, dosage form and release type all match.')+medNote+
+  `<div class="sect"><div class="list">${cs.length?cs.map(compareCard).join(''):'<div class="empty">No price records yet. Add a branded and a generic price below.</div>'}</div></div>
+  <div class="sect"><h2>Add a price record</h2><form class="card form" data-submit="price" novalidate><div class="form-err" role="alert"></div><div class="fgrid">
+  ${fld('r_ing','Active Ingredient',{req:1})}${fld('r_str','Strength',{req:1,ph:'e.g. 500 mg'})}${sel('r_form','Dosage Form',[['','Select'],...FORMS],{req:1})}${sel('r_rel','Release Type (if applicable)',RELEASE)}
+  ${fld('r_name','Product Name',{req:1})}${sel('r_cat','Product Type',['Branded','Generic','PMBJP-listed'])}${fld('r_price','Price per Unit (₹)',{type:'number',req:1,extra:'min="0" step="any" inputmode="decimal"',hint:'Price of one tablet, capsule or ml.'})}
+  ${sel('r_ptype','Price Type',['MRP','Pharmacy selling price','PMBJP price list'])}${fld('r_src','Price Source',{req:1,ph:'e.g. pharmacy name, website, price list'})}${fld('r_ref','Source Link or Reference (optional)')}${fld('r_loc','Location (if relevant)')}${fld('r_date','Source Date',{type:'date',val:today(),req:1})}
+  <label class="chk wide"><input type="checkbox" name="r_ver" id="r_ver"><span>A pharmacist or prescriber has confirmed the source and that this product matches the one it is compared with.</span></label></div>
+  <button class="btn pri" type="submit">Save price</button></form></div>`;},
+family(){const P=periodM();const fm=familyMetrics(P);const adm=isAdmin();
+  return head('Family Master Account',`Combined and individual medicine spending for ${mLabel(ui.month)}. Only members who agreed to share are shown.`,monthBar())+
+  (adm?finTiles(P,fm):`<div class="grid g3">${tile('Total Monthly Family Medicine Expenditure',INR(fm.total),'Members who share records')}${tile('Household income','Visible to Family Admin only','')}</div>`)+
+  `<div class="sect"><h2>Individual medicine records</h2><div class="list">${S.members.map(m=>memberSection(m,fm,P)).join('')}</div></div>
+  <div class="sect"><h2>Combined family information</h2><div class="card"><div class="grid g4">${tile('Combined Branded',INR(sumCat(fm,'Branded')))}${tile('Combined Generic',INR(sumCat(fm,'Generic')))}${tile('Combined PMBJP-listed',INR(sumCat(fm,'PMBJP-listed')))}${tile('Potential Family Savings',INR(S.members.filter(shared).reduce((s,m)=>s+potential(m.id,P).total,0)),'Subject to professional check')}</div></div></div>`;},
+income(){const P=periodM();const hist=[...S.income].sort((a,b)=>b.from.localeCompare(a.from));const total=incomeFor(P);
+  return head('Shared Household Income','Count only what each person contributes to the common household budget, not their full salary.',monthBar())+
+  `<div class="grid g3">${tile(`Total Shared Monthly Family Income · ${mLabel(ui.month)}`,total.total>0?INR(total.total):'Income information required','Sum of monthly contributions from all included members',total.total>0?'hero':'need')}</div>
+  <div class="card" style="margin-top:16px"><h3 style="margin-bottom:8px">Contribution this month</h3>${S.members.map(m=>`<div class="mrow" style="grid-template-columns:1fr auto"><div class="nm"><span class="mono">${m.id}</span> ${esc(m.name)}<small>${esc(m.relation)}</small></div><b class="num">${INR(contribution(m.id,ui.month))}</b></div>`).join('')}</div>
+  <div class="sect"><h2>Add or update a contribution</h2><form class="card form" data-submit="income" novalidate><div class="form-err" role="alert"></div><div class="fgrid">
+  ${sel('i_member','Income Contributor Member ID',S.members.map(m=>[m.id,m.id+' · '+m.name]),{req:1})}${fld('i_amt','Monthly Income Contributed to Shared Household Budget (₹)',{type:'number',req:1,extra:'min="0" step="any" inputmode="decimal"',hint:'Enter 0 if this member does not contribute.'})}
+  ${sel('i_period','Income Period',[['recurring','Every month from the effective date'],['single','This one month only']])}${fld('i_from','Effective From Date',{type:'date',val:ui.month+'-01',req:1})}${fld('i_upd','Last Updated Date',{val:today(),extra:'readonly'})}</div>
+  <p class="muted" style="font-size:13px">Updating an amount adds a new dated record. Earlier records stay in the history so past reports do not change.</p><button class="btn pri" type="submit">Save contribution</button></form></div>
+  <div class="sect"><h2>Contribution history</h2>${hist.length?`<div class="card scroll" style="padding:4px 8px"><table><thead><tr><th>Member</th><th class="r">Amount</th><th>Period</th><th>Effective from</th><th>Updated</th></tr></thead><tbody>${hist.map(c=>`<tr><td><span class="mono">${c.memberId}</span> ${esc((mById(c.memberId)||{}).name||'')}</td><td class="r">${INR(c.amount)}</td><td>${c.period==='single'?'One month':'Monthly'}</td><td class="mono">${c.from}</td><td class="mono">${c.updated}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No income records yet.</div>'}</div>`;},
+expense(){const sc=scope();const adm=isAdmin();const tabs=`<div class="tabs" role="group" aria-label="View"><button class="tab" aria-pressed="${ui.expMode==='month'}" data-act="go-exp" data-mode="month">Monthly</button><button class="tab" aria-pressed="${ui.expMode==='year'}" data-act="go-exp" data-mode="year">Yearly</button></div>`;
+  const yr=ui.month.slice(0,4);const P=ui.expMode==='year'?{from:yr+'-01',to:yr+'-12'}:periodM();
+  const rows=sc.map(m=>({m,c:byCat(purchasesOf(m.id,P))}));const max=Math.max(0,...rows.map(r=>r.c.total));const tot=byCat(rows.flatMap(r=>purchasesOf(r.m.id,P)));
+  let chart='';if(ui.expMode==='year'){const ms=monthsIn(yr+'-01',yr+'-12').map(mo=>({mo,c:byCat(sc.flatMap(m=>purchasesOf(m.id,{from:mo,to:mo})))}));const mx=Math.max(1,...ms.map(x=>x.c.total));
+    chart=`<div class="card"><h3>Spending by month, ${yr}</h3><div class="cols">${ms.map(x=>`<div class="col"><b>${x.c.total?Math.round(x.c.total):''}</b><div class="stk" style="height:${x.c.total/mx*78}%">${CATS.map(k=>x.c[k]>0?`<i class="s-${CK[k]}" style="height:${x.c[k]/x.c.total*100}%"></i>`:'').join('')}</div>${MN[+x.mo.slice(5)-1]}</div>`).join('')}</div><div style="margin-top:10px">${legend()}</div></div>`;}
+  return head(adm?'Medicine Expenditure':'My Medicine Expense',ui.expMode==='year'?`Calendar year ${yr}.`:`${mLabel(ui.month)}.`,`<div class="row">${tabs}${monthBar()}</div>`)+
+  `<div class="grid g4">${tile(ui.expMode==='year'?'Yearly total':'Monthly total',INR(tot.total),`${tot.count} purchase${tot.count===1?'':'s'}`,'hero')}${tile('Branded',INR(tot.Branded))}${tile('Generic',INR(tot.Generic))}${tile('PMBJP-listed',INR(tot['PMBJP-listed']),tot.Unknown?`Unknown: ${INR(tot.Unknown)}`:'')}</div>
+  ${chart}<div class="card" style="margin-top:16px"><h3 style="margin-bottom:6px">${adm?'By member':'Breakdown'}</h3>${legend()}<div style="margin-top:8px">${rows.length?rows.map(r=>`<div class="mrow"><div class="nm">${esc(r.m.name)}<small>${r.m.id} · ${esc(r.m.city||'')}</small></div><div>${sbar(r.c,max)}</div><b class="num">${INR(r.c.total)}</b></div>`).join(''):'<div class="empty">Nothing to show.</div>'}</div></div>`;},
+savings(){const P=periodM();const sc=scope();const pr=sc.map(m=>({m,p:potential(m.id,P),a:actual(m.id,P)}));const tp=pr.reduce((s,r)=>s+r.p.total,0),ta=pr.reduce((s,r)=>s+r.a.total,0);
+  return head(isAdmin()?'Savings Report':'My Savings Report',`${mLabel(ui.month)}. Two different numbers, never mixed.`,monthBar())+medNote+
+  `<div class="grid g3">${tile('Potential Savings',INR(tp),'Estimate if a verified lower-priced alternative were used','hero')}${tile('Actual Recorded Savings',ta>0?INR(ta):'None recorded','Only where purchase records prove it')}</div>
+  <div class="sect"><h2>Potential savings</h2><p class="muted" style="margin-bottom:10px;font-size:13.5px">(Branded unit price paid − matched generic unit price) × comparable quantity. Counted only for verified matches. This is a price difference, not a confirmed saving.</p>${pr.some(r=>r.p.items.length)?`<div class="card scroll" style="padding:4px 8px"><table><thead><tr><th>Member</th><th>Medicine</th><th class="r">Branded / unit</th><th class="r">Alternative / unit</th><th class="r">Units</th><th class="r">Potential</th></tr></thead><tbody>${pr.flatMap(r=>r.p.items.map(i=>`<tr><td>${esc(r.m.name)}</td><td>${esc(i.p.medName)} ${esc(i.p.strength||'')}<br><small>${esc(i.alt.name)} ${chip(i.alt.category)}</small></td><td class="r">${UNIT(i.pu)}</td><td class="r">${UNIT(i.alt.unitPrice)}</td><td class="r">${i.u}</td><td class="r"><b>${INR(i.saving)}</b></td></tr>`)).join('')}</tbody></table></div>`:'<div class="empty">No verified matches this month. Unverified comparisons never show a saving.</div>'}</div>
+  <div class="sect"><h2>Actual recorded savings</h2><p class="muted" style="margin-bottom:10px;font-size:13.5px">Shown only when verified purchases of the same medicine, strength and form, in similar quantity within about 100 days, moved from branded to generic or PMBJP-listed.</p>${pr.some(r=>r.a.items.length)?`<div class="card scroll" style="padding:4px 8px"><table><thead><tr><th>Member</th><th>Medicine</th><th class="r">Before / unit</th><th class="r">Now / unit</th><th class="r">Units</th><th class="r">Saved</th></tr></thead><tbody>${pr.flatMap(r=>r.a.items.map(i=>`<tr><td>${esc(r.m.name)}</td><td>${esc(i.to.medName)} ${esc(i.to.strength||'')}<br><small>${chip(i.from.category)} ${i.from.date} → ${chip(i.to.category)} ${i.to.date}</small></td><td class="r">${UNIT(i.bu)}</td><td class="r">${UNIT(i.gu)}</td><td class="r">${i.u}</td><td class="r"><b>${INR(i.saving)}</b></td></tr>`)).join('')}</tbody></table></div>`:'<div class="empty">No actual savings can be shown yet.</div>'}</div>`+projection(sc);},
+reports(){return reportsView();},
+profile(){const a=me(),h=S.household;
+  return head('Profile and Settings','Your details, consent and account controls.')+
+  `<div class="grid g2"><div class="card"><div class="row" style="flex-wrap:nowrap"><span class="avatar" style="width:52px;height:52px;font-size:16px">${a.photo?`<img src="${a.photo}" alt="">`:esc(initials(a.name))}</span><div><h3>${esc(a.name)}</h3><div class="muted"><span class="mono">${a.id}</span> · ${esc(a.relation)} · ${esc(a.city||'')}</div></div></div>
+  <div class="stack" style="margin-top:14px"><label class="chk"><input type="checkbox" id="consentSelf" ${a.consent?'checked':''}><span><b>Share my medicine records with the Family Master Account.</b><br><small>Turn off to remove your records from family totals. Your own card keeps working.</small></span></label><div class="muted" style="font-size:13.5px">Access: ${a.permission==='family'?'Own records and the family dashboard':'Own records only'}</div></div></div>
+  <div class="card"><h3>Family account</h3><div class="stack" style="margin-top:8px;font-size:14px"><div><small>Name</small><br><b>${esc(h.name)}</b></div><div><small>Account ID</small><br><b class="mono">${h.id}</b></div><div><small>Location</small><br>${esc([h.city,h.district,h.state,h.country].filter(Boolean).join(', '))}</div><div><small>Created</small><br>${h.created}</div></div></div></div>
+  <div class="card" style="margin-top:16px"><h3>Data and sync</h3><p class="muted" style="margin-top:6px;font-size:14px">This prototype saves records on this device only. Syncing members in different cities, real OTP login and encrypted storage need a server, which a later version adds. Do not enter real patient or financial details until then.</p></div>
+  ${isAdmin()?`<div class="sect"><h2>Admin</h2><div class="row"><a class="btn" href="#members">Manage members</a><a class="btn" href="#card">Manage QR cards</a>${S.demo?'<button class="btn danger" data-act="clear-demo">Clear demo data</button>':''}<button class="btn danger" data-act="reset">Erase everything on this device</button></div>
+  <div class="sect"><h3 style="margin-bottom:8px">Audit record</h3>${S.audit.length?`<div class="card scroll" style="padding:4px 8px"><table><thead><tr><th>When</th><th>Who</th><th>Change</th></tr></thead><tbody>${S.audit.slice(0,40).map(x=>`<tr><td class="mono">${x.t.slice(0,16).replace('T',' ')}</td><td>${esc(x.by)}</td><td>${esc(x.a)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No changes yet.</div>'}</div></div>`:''}
+  <div class="row" style="margin-top:20px"><button class="btn" data-act="signout">Sign out</button><a class="btn ghost" href="#how">How it works</a><a class="btn ghost" href="index.html">Project website</a></div>`;},
+how(){return head('How It Works','')+`<div class="card">${howBody()}</div>`;}
+};
+
+/* ---- view helpers ---- */
+const qrNote=()=>'<div class="banner info" style="margin-top:18px"><b>What is inside the QR code?</b> Only a random access code. No name, medicine, phone number or income is stored in it. A scan still needs login or access verification, and a lost card can be deactivated.</div>';
+function picker(){if(!isAdmin())return'';const t=target();const opts=S.members.filter(m=>m.id===me().id||shared(m));if(opts.length<2)return'';return`<div class="pickers" role="group" aria-label="Choose member">${opts.map(m=>`<button class="tab" aria-pressed="${m.id===t.id}" data-act="pick" data-id="${m.id}">${m.id} ${esc(m.name)}</button>`).join('')}</div>`;}
+const sumCat=(fm,k)=>Object.values(fm.per).reduce((s,c)=>s+c[k],0);
+function memberSection(m,fm,P){
+  if(!shared(m))return`<div class="item"><div><div class="t"><span class="mono">${m.id}</span> ${esc(dispName(m))}</div><div class="meta"><span>${esc(m.city||'')}</span></div></div><span class="chip warn">Records not shared</span></div>`;
+  const c=fm.per[m.id],y=byCat(purchasesOf(m.id,{from:P.from.slice(0,4)+'-01',to:P.from.slice(0,4)+'-12'}));const pt=potential(m.id,P),ac=actual(m.id,P);
+  return`<div class="card"><div class="row" style="justify-content:space-between"><div><h3><span class="mono">${m.id}</span> · Individual Medicine Record</h3><div class="muted">${esc(dispName(m))} · ${esc(m.city||'')}</div></div><span class="chip c-u">${c.count} record${c.count===1?'':'s'} this month</span></div>
+  <div class="grid g4" style="margin-top:12px">${tile('Monthly expenditure',INR(c.total))}${tile('Yearly expenditure',INR(y.total),'Calendar year '+P.from.slice(0,4))}${tile('Branded',INR(c.Branded))}${tile('Generic',INR(c.Generic))}${tile('PMBJP-listed',INR(c['PMBJP-listed']))}${tile('Potential savings',INR(pt.total),'Verified matches only')}${tile('Actual recorded savings',ac.total>0?INR(ac.total):'None recorded','Where purchases support it')}</div></div>`;}
+function compareCard(c){const r0=c.rs[0];const gen=c.rs.filter(r=>r.category!=='Branded').sort((a,b)=>a.unitPrice-b.unitPrice),br=c.rs.filter(r=>r.category==='Branded').sort((a,b)=>a.unitPrice-b.unitPrice);
+  const row=r=>`<tr><td>${esc(r.name)}<br>${chip(r.category)}</td><td class="r"><b>${UNIT(r.unitPrice)}</b></td><td>${r.category==='PMBJP-listed'?'Listed':r.category==='Generic'?'Not PMBJP-listed':'n/a'}</td><td>${esc(r.source)}<br><small>${esc(r.ptype||'')} · ${r.date}</small></td><td>${vchip(r.verified?'Verified':'')}</td><td class="r"><button class="btn sm danger" data-act="del" data-kind="prices" data-id="${r.id}" aria-label="Delete price record">✕</button></td></tr>`;
+  const pct=c.ok&&c.b0.unitPrice>0?c.diff/c.b0.unitPrice*100:0;
+  return`<div class="cmp"><header><div><b>${esc(r0.ingredient)} ${esc(r0.strength)}</b> · ${esc(r0.form)}${r0.release?' · '+esc(r0.release):''}</div>${c.ok?'<span class="chip ok">✓ Verified match</span>':'<span class="chip warn">Comparison Not Verified</span>'}</header>
+  <div class="scroll"><table><thead><tr><th>Product</th><th class="r">Price / unit</th><th>PMBJP listing</th><th>Source · date</th><th>Checked</th><th></th></tr></thead><tbody>${[...br,...gen].map(row).join('')}</tbody></table></div>
+  <footer>${c.ok?`<span>Price difference per unit: <b class="mono">${UNIT(c.diff)}</b> (${pct.toFixed(0)}% lower)</span><small>Not a medical recommendation. Confirm any substitution with a prescriber or pharmacist.</small>`:`<span class="muted">${esc(c.reason)}. No saving is shown.</span>`}</footer></div>`;}
+function uploadView(type){const t=target();const rx=type==='rx';
+  return head(rx?'Upload Prescription':'Upload Pharmacy Bill',`Attach to <b>${esc(t.name)}</b>'s record. Text extraction (OCR) is planned for a later version, so enter the details by hand for now.`)+picker()+
+  `<form class="card form" data-submit="upload" data-type="${rx?'prescription':'bill'}" novalidate><div class="form-err" role="alert"></div><div class="fgrid"><div class="fld wide"><label for="u_file">${rx?'Prescription':'Bill'} photo or scan<em>*</em></label><input id="u_file" name="u_file" type="file" accept="image/*" capture="environment" required><small>Use the camera or pick an image. Large photos are reduced to save space.</small></div>${fld('u_date',rx?'Prescription date':'Bill date',{type:'date',val:today()})}${fld('u_note','Note (optional)')}</div>
+  <div class="row"><button class="btn pri" type="submit">Attach to record</button><a class="btn" href="${rx?'#add-medicine':'#add-purchase'}">${rx?'Enter medicine details':'Enter purchase details'}</a></div></form>`;}
+function memberForm(m){m=m||{};return`<form class="card form" data-submit="member" data-id="${m.id||''}" novalidate><div class="form-err" role="alert"></div><div class="fgrid">
+  ${fld('f_name','Member Name',{req:1,val:m.name})}${fld('f_id','Member ID',{val:m.id||'M'+String(S.members.length+1).padStart(3,'0'),extra:'readonly',hint:'Generated automatically'})}
+  ${fld('f_rel','Relationship with Family Admin',{req:1,val:m.relation,ph:'e.g. Father, Spouse, Sister'})}${fld('f_age','Age or age group (optional)',{val:m.age})}
+  ${fld('f_city','City',{req:1,val:m.city})}${fld('f_dist','District',{val:m.district})}${fld('f_state','State',{val:m.state})}${fld('f_mob','Mobile Number (optional)',{type:'tel',val:m.mobile,hint:'Lets this member log in with an OTP.'})}
+  ${fld('f_disp','Display name on QR card (optional)',{val:m.display,hint:'A first name is enough.'})}<div class="fld"><label for="f_photo">Profile Photo (optional)</label><input id="f_photo" name="f_photo" type="file" accept="image/*"></div>
+  ${sel('f_perm','Account Access Permission',[['own','Own records only'],['family','Own records and the family dashboard']],{val:m.permission||'own'})}
+  <label class="chk wide"><input type="checkbox" name="f_cons" id="f_cons" ${m.consent?'checked':''}><span><b>Consent to share medicine records with the Family Master Account.</b><br><small>Tick only if this member has agreed. They can change it later in their own settings.</small></span></label></div>
+  <div class="row"><button class="btn pri" type="submit">${m.id?'Save changes':'Add member and create card'}</button>${m.id?'<button class="btn" type="button" data-act="cancel-edit">Cancel</button>':''}</div></form>`;}
+
+function homeAdmin(){const P=periodM();const fm=familyMetrics(P);const rows=S.members.filter(shared).map(m=>({m,c:fm.per[m.id]}));const max=Math.max(0,...rows.map(r=>r.c.total));
+  return head('Family Dashboard',`${esc(S.household.name)} · <span class="mono">${S.household.id}</span>`,monthBar())+finTiles(P,fm)+
+  `<div class="card" style="margin-top:16px"><div class="row" style="justify-content:space-between"><h3>Medicine spending by member</h3><a class="btn sm" href="#family">Open Family Master Account</a></div>${legend()}<div style="margin-top:8px">${rows.length?rows.map(r=>`<div class="mrow"><div class="nm">${esc(r.m.name)}<small>${r.m.id} · ${esc(r.m.city||'')}</small></div><div>${sbar(r.c,max)}</div><b class="num">${INR(r.c.total)}</b></div>`).join(''):'<div class="empty">No shared records yet.</div>'}</div></div>
+  ${S.members.length<MAX_MEMBERS?`<div class="banner info" style="margin-top:16px">${S.members.length} of ${MAX_MEMBERS} member profiles added. <a href="#members">Add the rest</a> so every member has a card.</div>`:''}`;}
+function homeMember(){const a=me();const P=periodM();const c=byCat(purchasesOf(a.id,P));const pt=potential(a.id,P);
+  const T=[['profile','My Profile','profile'],['records','My Prescribed Medicines','records'],['add-medicine','Add New Medicine','plus'],['add-purchase','Add Medicine Purchase','cart'],['upload-rx','Upload Prescription','upload'],['upload-bill','Upload Pharmacy Bill','upload'],['compare','Branded vs. Generic Comparison','compare'],['expense','My Monthly Medicine Expense','expense','month'],['expense','My Yearly Medicine Expense','expense','year'],['savings','My Savings Report','savings']];
+  if(canFamily())T.push(['family','Return to Family Dashboard','family']);
+  return`<div class="kicker">${esc(S.household.name)}</div><h1 style="margin:4px 0 16px">Welcome to Your Medicine Card</h1>
+  <div class="grid g3" style="margin-bottom:18px">${tile('This month',INR(c.total),`${c.count} purchase${c.count===1?'':'s'} · ${mLabel(ui.month)}`,'hero')}${tile('Potential savings',INR(pt.total),'Verified matches only')}${tile('Your card',(activeCard(a.id)||{}).status||'—',`<a href="#card">Open ${esc(a.id)} card</a>`)}</div>
+  <div class="grid g3">${T.map((t,i)=>`<a class="tile sec-tile" href="#${t[1]==='My Yearly Medicine Expense'||t[1]==='My Monthly Medicine Expense'?'expense':t[0]}" ${t[3]?`data-act="go-exp" data-mode="${t[3]}"`:''}>${ic(t[2])}<b>${t[1]}</b><span class="no">${i+1}</span></a>`).join('')}</div>`;}
+function projection(sc){const yr=ui.month.slice(0,4);const mo=sc.reduce((s,m)=>s+byCat(purchasesOf(m.id,periodM())).total,0);const yy=sc.reduce((s,m)=>s+byCat(purchasesOf(m.id,{from:yr+'-01',to:yr+'-12'})).total,0);
+  const b=ui.proj.basis;const annual=b==='custom'?(+ui.proj.custom||0):b==='year'?yy:mo*12;
+  return`<div class="sect"><h2>Long-Term Household Medicine Cost Projection</h2><div class="card"><div class="grid g2"><div class="fld"><label for="projBasis">Annual medicine cost</label><select id="projBasis"><option value="month" ${b==='month'?'selected':''}>${mLabel(ui.month)} × 12 (${INR(mo*12)})</option><option value="year" ${b==='year'?'selected':''}>Recorded in ${yr} (${INR(yy)})</option><option value="custom" ${b==='custom'?'selected':''}>Enter my own</option></select></div>
+  ${b==='custom'?`<div class="fld"><label for="projCustom">Annual cost (₹)</label><input id="projCustom" type="number" min="0" step="any" value="${esc(ui.proj.custom)}" inputmode="decimal"></div>`:''}</div>
+  <div class="scroll" style="margin-top:10px"><table><thead><tr><th>Years</th><th class="r">Projected cost</th></tr></thead><tbody>${[1,5,10,25].map(y=>`<tr><td>${y} year${y>1?'s':''}</td><td class="r"><b>${INR(annual*y)}</b></td></tr>`).join('')}</tbody></table></div>
+  <p class="muted" style="font-size:13px;margin-top:8px">Projected cost = annual medicine cost × number of years. Assumes unchanged prices and use, with no inflation. Actual future costs may differ.</p></div>
+  <div class="card"><div class="row" style="justify-content:space-between"><h3>Research model example</h3><span class="chip c-p">Model-based, not app data</span></div><p class="muted" style="font-size:14px;margin:6px 0 12px">Two hypothetical chronic patients, each taking one tablet a day of Metformin 500 mg, Amlodipine 5 mg and Atorvastatin 10 mg, 365 days a year. Prices: PharmEasy MRP and PMBI price list, accessed 18 October 2026.</p>
+  <div class="scroll"><table><thead><tr><th></th><th class="r">Branded</th><th class="r">Generic</th><th class="r">Difference</th></tr></thead><tbody><tr><td>Annual model cost</td><td class="r">${INR(7166)}</td><td class="r">${INR(1431)}</td><td class="r">${INR(7166-1431)}</td></tr><tr><td><b>25-year projection</b></td><td class="r"><b>${INR(7166*25)}</b></td><td class="r"><b>${INR(1431*25)}</b></td><td class="r"><b>${INR(7166*25-1431*25)}</b></td></tr></tbody></table></div><p class="muted" style="font-size:13px;margin-top:8px">Approximate figures. Unchanged prices, unchanged use, no inflation.</p></div></div>`;}
+
+/* ---- reports ---- */
+function repPeriod(){const r=ui.rep;const yr=ui.month.slice(0,4);if(r.mode==='month')return{from:ui.month,to:ui.month,label:mLabel(ui.month)};if(r.mode==='year')return{from:yr+'-01',to:yr+'-12',label:'Year '+yr};const f=r.from<=r.to?r.from:r.to,t=r.from<=r.to?r.to:r.from;return{from:f,to:t,label:mLabel(f)+' to '+mLabel(t)};}
+function reportsView(){const r=ui.rep;const fam=canFamily();if(r.type==='family'&&!fam)r.type='individual';const P=repPeriod();const sc=scope();const mid=(sc.find(m=>m.id===r.member)||target()).id;let body='',csv='';
+  if(r.type==='individual'){const m=mById(mid),c=byCat(purchasesOf(m.id,P)),pt=potential(m.id,P),ac=actual(m.id,P);
+    const rows=[['Member Name',m.name],['Month and Year',P.label],['Total Medicine Purchase Expense',INR(c.total)],['Branded Medicine Expense',INR(c.Branded)],['Generic Medicine Expense',INR(c.Generic)],['PMBJP-listed Medicine Expense',INR(c['PMBJP-listed'])],['Unverified / Unknown Category',INR(c.Unknown)],['Potential Savings (verified matches only)',INR(pt.total)],['Actual Recorded Savings',ac.total>0?INR(ac.total):'Not available']];
+    csv=rows.map(x=>x.map(csvq).join(',')).join('\n');body=reportTable('Individual Member Report',rows);}
+  else{const fm=familyMetrics(P);const pf=S.members.filter(shared).reduce((s,m)=>s+potential(m.id,P).total,0);const need=fm.inc.total<=0;
+    const rows=[['Period',P.label],['Total Shared Income',need?'Income information required':INR(fm.inc.total)],['Total Family Medicine Expenditure',INR(fm.total)],...S.members.filter(shared).map(m=>['Member '+m.id+' · '+m.name,INR(fm.per[m.id].total)]),['Combined Branded Medicine Expenditure',INR(sumCat(fm,'Branded'))],['Combined Generic Medicine Expenditure',INR(sumCat(fm,'Generic'))],['Combined PMBJP-listed Expenditure',INR(sumCat(fm,'PMBJP-listed'))],['Medicine Burden Percentage',need?'Income information required':fm.burden.toFixed(1)+'%'],['Balance after medicine expenses only',need?'Income information required':INR(fm.balance)],['Potential Family Savings (verified matches only)',INR(pf)]];
+    csv=rows.map(x=>x.map(csvq).join(',')).join('\n');body=reportTable('Family Report',rows)+(fm.excluded.length?`<div class="banner warn" style="margin-top:12px">${fm.excluded.map(m=>esc(m.name)).join(', ')} not included (no consent).</div>`:'');}
+  ui.csv=csv;
+  return head('Monthly and Yearly Reports','Choose a month, a year or a range of months.')+
+  `<div class="card form"><div class="fgrid">${sel('repType','Report',[['individual','Individual Member Report'],...(fam?[['family','Family Report']]:[])],{val:r.type})}${r.type==='individual'&&sc.length>1?sel('repMember','Member',sc.map(m=>[m.id,m.id+' · '+m.name]),{val:mid}):''}
+  ${sel('repMode','Period',[['month','Single month'],['year','Whole year'],['range','Range of months']],{val:r.mode})}${r.mode!=='range'?`<div class="fld"><label>${r.mode==='year'?'Year of':'Month'}</label>${monthBar()}</div>`:`${fld('repFrom','From month',{type:'month',val:r.from})}${fld('repTo','To month',{type:'month',val:r.to})}`}</div></div>
+  <div class="sect" style="margin-top:16px">${body}<div class="row" style="margin-top:12px"><button class="btn" data-act="copy-csv">Copy as spreadsheet text (CSV)</button><small>PDF and spreadsheet export arrive in a later version.</small></div></div>`;}
+const csvq=s=>'"'+String(s).replace(/"/g,'""')+'"';
+function reportTable(t,rows){return`<div class="card"><h3 style="margin-bottom:6px">${t}</h3><div class="scroll"><table><tbody>${rows.map(x=>`<tr><td>${esc(x[0])}</td><td class="r"><b>${esc(x[1])}</b></td></tr>`).join('')}</tbody></table></div></div>`;}
+
+/* ============ actions ============ */
+const go=r=>{if(location.hash==='#'+r)render();else location.hash=r;};
+const ACT={
+go:el=>go(el.dataset.to),
+more:()=>modal(`<h3>All sections</h3><div class="list">${navFor().map(n=>`<a class="item" href="#${n.id}" data-act="close" style="text-decoration:none;color:inherit;justify-content:flex-start;align-items:center;gap:12px">${ic(n.i)}<span class="t">${n.l}</span></a>`).join('')}</div><button class="btn" data-act="close">Close</button>`),
+close:()=>closeModal(),
+'confirm-yes':()=>{const f=ui.confirm;ui.confirm=null;closeModal();if(f)f();},
+mprev:()=>{ui.month=addM(ui.month,-1);render();},mnext:()=>{ui.month=addM(ui.month,1);render();},
+pick:el=>{ui.view=el.dataset.id;render();},
+'go-exp':el=>{ui.expMode=el.dataset.mode;if(location.hash!=='#expense')location.hash='expense';else render();},
+demo:()=>{if(S.household&&!S.demo)ask('The demo replaces the family account stored on this device. That account and its records will be erased.',()=>loadDemo(true),'Load demo');else loadDemo(true);},
+'clear-demo':()=>ask('This removes the demo family and every record in it.',()=>{S=blank();save();location.hash='welcome';render();},'Clear demo data'),
+reset:()=>ask('This erases the family account and all records stored on this device. It cannot be undone.',()=>{S=blank();save();location.hash='welcome';render();},'Erase everything'),
+signout:()=>{S.auth=null;save();location.hash='welcome';render();},
+scan:()=>openScanner(),
+'open-card':el=>{const c=activeCard(el.dataset.id);startAccess(c?c.token:'');},
+'open-demo-card':el=>startAccess(el.dataset.token),
+'card-toggle':el=>{const m=mById(el.dataset.id),c=activeCard(m.id);c.status=c.status==='Active'?'Inactive':'Active';log(`Card ${c.id} ${c.status==='Active'?'activated':'deactivated'}`);save();render();},
+'card-regen':el=>{const m=mById(el.dataset.id);ask(`The current card for ${esc(m.name)} stops working and a new QR code is created.`,()=>{m.cards.forEach(c=>{c.status='Inactive';});const c=newCard(m);m.cards.push(c);log(`Card regenerated for ${m.id}: ${c.id}`);save();render();toast('New card created. The old one is deactivated.');},'Regenerate');},
+'edit-member':el=>{ui.editMember=el.dataset.id;render();},'cancel-edit':()=>{ui.editMember=null;render();},
+del:el=>{const{kind,id}=el.dataset;ask('This record will be removed. The change is logged.',()=>{S[kind]=S[kind].filter(x=>x.id!==id);log(`Deleted ${kind.replace(/s$/,'')} ${id}`);save();render();});},
+verify:el=>{const p=S.purchases.find(x=>x.id===el.dataset.id);p.verification='Verified';log(`Purchase ${p.id} marked checked`);save();render();toast('Marked as checked against the bill.');},
+'view-doc':el=>modal(`<img class="big" src="${el.dataset.src}" alt="Scanned document"><button class="btn" data-act="close">Close</button>`),
+'copy-csv':()=>copyText(ui.csv||''),
+'copy-token':el=>copyText(el.dataset.t)
+};
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const f=ACT[el.dataset.act];if(!f)return;if(el.tagName==='A'&&el.dataset.act==='go-exp'){f(el);e.preventDefault();return;}f(el,e);});
+document.addEventListener('change',e=>{const t=e.target,id=t.id;
+  if(id==='mpick'&&t.value){ui.month=t.value;render();}
+  else if(id==='projBasis'){ui.proj.basis=t.value;render();}else if(id==='projCustom'){ui.proj.custom=t.value;render();}
+  else if(id==='repType'){ui.rep.type=t.value;render();}else if(id==='repMode'){ui.rep.mode=t.value;render();}else if(id==='repMember'){ui.rep.member=t.value;render();}
+  else if(id==='repFrom'&&t.value){ui.rep.from=t.value;render();}else if(id==='repTo'&&t.value){ui.rep.to=t.value;render();}
+  else if(id==='consentSelf'){const a=me();a.consent=t.checked;log(`Consent to share records ${t.checked?'given':'withdrawn'} by ${a.id}`);save();toast(t.checked?'Your records are shared with the family account.':'Your records are no longer shared.');}
+  else if(id==='p_pick'){const x=S.meds.find(m=>m.id===t.value);if(x){const set=(i,v)=>{const el=$('#'+i);if(el)el.value=v||'';};set('p_name',x.name);set('p_ing',x.ingredient);set('p_str',x.strength);set('p_form',x.form);set('p_rel',x.release);set('p_cat',x.category);set('p_brand',x.name);calcPurchase();}}});
+document.addEventListener('input',e=>{const id=e.target.id;if(id==='p_total')e.target.dataset.dirty='1';if(['p_qty','p_pack','p_mrp','p_total'].includes(id))calcPurchase();});
+function calcPurchase(){const c=$('#p_calc');if(!c)return;const q=+$('#p_qty').value||0,k=+$('#p_pack').value||0,m=+$('#p_mrp').value||0,tt=$('#p_total');if(!tt.dataset.dirty&&q&&m)tt.value=+(q*m).toFixed(2);const paid=+tt.value||0,u=q*k,mrp=q*m;
+  c.innerHTML=`<span>Units: <b>${u}</b></span><span>MRP total: <b>${INR(mrp)}</b></span><span>Paid per unit: <b>${u?UNIT(paid/u):'—'}</b></span><span>Discount: <b>${mrp>paid?INR(mrp-paid):'₹0'}</b></span>`;}
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,h=SUB[f.dataset.submit];if(h)Promise.resolve(h(f,err(f))).catch(x=>{console.error(x);err(f)('Something went wrong. Please try again.');});});
+const val=(f,n)=>(f.elements[n]?f.elements[n].value:'').trim();
+
+const SUB={
+async create(f,bad){const v=n=>val(f,n);if(!v('c_name')||!v('c_admin')||!v('c_state')||!v('c_district')||!v('c_city')||!v('c_country'))return bad('Fill in every field marked with an asterisk.');
+  const d=digits(v('c_mobile'));if(d.length<10)return bad('Enter a 10-digit mobile number.');if(v('c_pw').length<6)return bad('Choose a password of at least 6 characters.');
+  const salt=hex(8),h=await sha(salt+v('c_pw'));S=blank();S.household={id:v('c_id'),name:v('c_name'),adminName:v('c_admin'),mobile:d,email:v('c_email').toLowerCase(),country:v('c_country'),state:v('c_state'),district:v('c_district'),city:v('c_city'),created:today(),adminId:'M001'};S.pw={salt,h};
+  const m={id:'M001',name:v('c_admin'),relation:'Self (Family Admin)',city:v('c_city'),district:v('c_district'),state:v('c_state'),mobile:d,consent:true,permission:'family',cards:[]};m.cards.push(newCard(m));S.members.push(m);S.auth={memberId:'M001',role:'admin'};log('Family account created');save();toast('Family account created. Add the other members next.');go('members');},
+async login(f,bad){const by=f.querySelector('[name=l_by]:checked').value,how=f.querySelector('[name=l_how]:checked').value,id=val(f,'l_id'),sec=f.elements.l_secret.value;
+  if(!S.household)return bad('No family account exists on this device yet. Create one, or try the demo family.');
+  const em=id.toLowerCase(),dg=digits(id);let m=null;if(by==='email'){if(em&&S.household.email&&em===S.household.email)m=mById('M001');}else if(dg){m=S.members.find(x=>x.mobile&&digits(x.mobile)===dg);}
+  if(!m)return bad('That '+(by==='email'?'email address':'mobile number')+' is not registered on this family account.');
+  if(how==='otp'){if(sec!==DEMO_OTP)return bad('That OTP is not correct. The demo OTP is '+DEMO_OTP+'.');}
+  else{if(m.id!=='M001')return bad('Family members sign in with an OTP.');const h=S.pw&&await sha(S.pw.salt+sec);if(!h||h!==S.pw.h)return bad('That password is not correct.');}
+  S.auth={memberId:m.id,role:m.id==='M001'?'admin':'member'};ui.view=null;log('Signed in');save();go('home');},
+async member(f,bad){const v=n=>val(f,n),id=f.dataset.id;if(!v('f_name')||!v('f_rel')||!v('f_city'))return bad('Member name, relationship and city are required.');
+  if(!id&&S.members.length>=MAX_MEMBERS)return bad(`This version supports ${MAX_MEMBERS} members.`);let photo=null;try{photo=await readImg(f.elements.f_photo.files[0],200,.7);}catch(e){return bad(e.message);}
+  const mob=v('f_mob')?digits(v('f_mob')):'';if(v('f_mob')&&mob.length<10)return bad('Enter a 10-digit mobile number, or leave it blank.');
+  let m=id?mById(id):{id:'M'+String(S.members.length+1).padStart(3,'0'),cards:[]};
+  Object.assign(m,{name:v('f_name'),relation:v('f_rel'),age:v('f_age'),city:v('f_city'),district:v('f_dist'),state:v('f_state'),mobile:mob,display:v('f_disp'),permission:v('f_perm'),consent:f.elements.f_cons.checked});if(photo)m.photo=photo;
+  if(!id){m.cards.push(newCard(m));S.members.push(m);}
+  log(id?`Member ${m.id} updated`:`Member ${m.id} added with QR card`);ui.editMember=null;save();render();toast(id?'Member updated.':`${m.name} added. Their QR card is ready.`);},
+async medicine(f,bad){const v=n=>val(f,n);const t=target();if(!v('m_name'))return bad('Enter the medicine name.');let file=null;try{file=await readImg(f.elements.m_file.files[0]);}catch(e){return bad(e.message);}
+  const o={id:uid('RX'),memberId:t.id,name:v('m_name'),ingredient:v('m_ing'),strength:v('m_str'),form:v('m_form'),route:v('m_route'),release:v('m_rel'),qty:v('m_qty'),freq:v('m_freq'),prescriber:v('m_doc'),presDate:v('m_pdate'),presFile:file,category:v('m_cat'),manufacturer:v('m_man'),notes:v('m_notes'),verification:v('m_ver')};
+  if(!o.ingredient||!o.strength||!o.form)o.verification='Unverified';o.medicineId=catId(o);S.meds.push(o);log(`Medicine ${o.name} added for ${t.id}`);save();toast('Medicine saved.');go('records');},
+async purchase(f,bad){const v=n=>val(f,n);const t=target();const q=+v('p_qty'),k=+v('p_pack'),m=+v('p_mrp'),tt=+v('p_total');if(!v('p_name'))return bad('Enter the medicine name.');if(!(q>0&&k>0))return bad('Quantity and pack size must be above zero.');if(!(m>=0)||v('p_mrp')==='')return bad('Enter the printed price per pack.');if(!(tt>=0)||v('p_total')==='')return bad('Enter the total amount you paid.');if(!v('p_date'))return bad('Choose the purchase date.');
+  let file=null;try{file=await readImg(f.elements.p_file.files[0]);}catch(e){return bad(e.message);}
+  const o={id:uid('PU'),memberId:t.id,medName:v('p_name'),ingredient:v('p_ing'),strength:v('p_str'),form:v('p_form'),release:v('p_rel'),brand:v('p_brand'),category:v('p_cat'),date:v('p_date'),qty:q,packSize:k,pricePerPack:m,total:tt,pharmacy:v('p_pharm'),location:v('p_loc'),billFile:file,payment:v('p_pay'),enteredBy:me().name+' ('+me().id+')',verification:v('p_ver')};
+  o.medicineId=catId({name:o.brand||o.medName,ingredient:o.ingredient,strength:o.strength,form:o.form,release:o.release,category:o.category,verification:o.verification});S.purchases.push(o);log(`Purchase ${INR(tt)} added for ${t.id}`);save();toast('Purchase saved.');go('records');},
+async upload(f,bad){const t=target();let file=null;try{file=await readImg(f.elements.u_file.files[0],1100);}catch(e){return bad(e.message);}if(!file)return bad('Choose a photo or scan first.');
+  S.docs.push({id:uid('DOC'),memberId:t.id,type:f.dataset.type,date:val(f,'u_date'),note:val(f,'u_note'),file});log(`${f.dataset.type} scan attached for ${t.id}`);save();toast('Attached to the record.');go('records');},
+async price(f,bad){const v=n=>val(f,n);const p=+v('r_price');if(!v('r_ing')||!v('r_str')||!v('r_form')||!v('r_name')||!v('r_src'))return bad('Fill in every field marked with an asterisk.');if(!(p>=0)||v('r_price')==='')return bad('Enter the price of one unit.');
+  S.prices.push({id:uid('PR'),ingredient:v('r_ing'),strength:v('r_str'),form:v('r_form'),release:v('r_rel'),name:v('r_name'),category:v('r_cat'),unitPrice:p,ptype:v('r_ptype'),source:v('r_src'),ref:v('r_ref'),location:v('r_loc'),date:v('r_date'),verified:f.elements.r_ver.checked});log(`Price record added: ${v('r_name')}`);save();render();toast('Price saved.');},
+async income(f,bad){const v=n=>val(f,n);const a=+v('i_amt');if(!(a>=0)||v('i_amt')==='')return bad('Enter the monthly amount, or 0 if the member does not contribute.');if(!v('i_from'))return bad('Choose the effective date.');
+  S.income.push({id:uid('IN'),memberId:v('i_member'),amount:a,period:v('i_period'),from:v('i_from'),updated:today()});log(`Income contribution ${INR(a)} recorded for ${v('i_member')}`);save();render();toast('Contribution saved. Earlier records are kept.');}
+};
+
+/* ============ QR scan & access ============ */
+function stopCam(){if(ui.stream){ui.stream.getTracks().forEach(t=>t.stop());ui.stream=null;}ui.camOn=false;}
+function openScanner(){const cards=S.members.map(m=>({m,c:activeCard(m.id)}));
+  modal(`<h3>Scan a QR card</h3><div id="camBox"><button class="btn pri" data-act="start-cam">${ic('scan')} Use the camera</button><p class="muted" style="margin-top:8px;font-size:13px">If the camera is blocked here, type the card code instead.</p></div>
+  <form class="form" data-submit="code" novalidate><div class="form-err" role="alert"></div>${fld('s_code','Card code',{ph:'FMC1:…',hint:'The code under the QR, or the text the scanner reads.'})}<button class="btn" type="submit">Open card</button></form>
+  ${S.household?`<div class="banner demo"><b>Prototype shortcut.</b> Pretend to scan:<div class="row" style="margin-top:8px">${cards.map(x=>`<button class="btn sm" data-act="open-demo-card" data-token="${x.c.token}">${x.m.id} ${esc(x.m.name.split(' ')[0])}</button>`).join('')}</div></div>`:''}<button class="btn ghost" data-act="close">Close</button>`);}
+ACT['start-cam']=async()=>{const box=$('#camBox');try{if(!('BarcodeDetector' in window))throw new Error('This browser cannot read QR codes from the camera.');const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});ui.stream=st;box.innerHTML='<video id="cam" playsinline muted></video>';const v=$('#cam');v.srcObject=st;await v.play();const det=new BarcodeDetector({formats:['qr_code']});ui.camOn=true;const tick=async()=>{if(!ui.camOn)return;try{const r=await det.detect(v);if(r[0]){const raw=r[0].rawValue;stopCam();startAccess(raw);return;}}catch(e){}setTimeout(tick,250);};tick();}catch(e){box.innerHTML=`<div class="banner warn">${esc(e.message||'Camera access was blocked.')} Type the card code below instead.</div>`;}};
+SUB.code=async(f,bad)=>{const raw=val(f,'s_code');if(!raw)return bad('Enter the card code.');startAccess(raw);};
+function startAccess(raw){stopCam();const tok=String(raw||'').trim().replace(/^FMC1:/i,'').trim();let hit=null;S.members.forEach(m=>m.cards.forEach(c=>{if(c.token===tok)hit={m,c};}));
+  if(!S.household||!hit)return modal(`<h3>Card not recognised</h3><p>This code does not match a card on this device. Check the code, or ask the Family Admin for a new card.</p><button class="btn" data-act="close">Close</button>`);
+  if(hit.c.status!=='Active')return modal(`<h3>Card deactivated</h3><p>This card was deactivated. Ask the Family Admin for a replacement.</p><button class="btn" data-act="close">Close</button>`);
+  modal(`<h3>Access verification</h3><p>Card for <b>${esc(dispName(hit.m))}</b> (${hit.m.id}). Enter the one-time code sent to the registered member.</p><form class="form" data-submit="access" data-id="${hit.m.id}" data-card="${hit.c.id}" novalidate><div class="form-err" role="alert"></div>${fld('a_otp','One-time code',{req:1,extra:'inputmode="numeric" autocomplete="one-time-code"',hint:'No SMS is sent in this prototype. Demo code: '+DEMO_OTP+'.'})}<button class="btn pri" type="submit">Verify and open</button></form>`);}
+SUB.access=async(f,bad)=>{if(val(f,'a_otp')!==DEMO_OTP)return bad('That code is not correct.');const m=mById(f.dataset.id);S.auth={memberId:m.id,role:m.id==='M001'?'admin':'member'};ui.view=null;log(`Card ${f.dataset.card} scanned; access verified`);save();closeModal();go('home');};
+
+/* ============ demo data ============ */
+function loadDemo(login){
+  const y=curYM(),pm=addM(y,-1),yr=+y.slice(0,4);const d=(ym,day)=>ym+'-'+pad(day);
+  const H={id:'FAM-DEMO01',name:'Demo Family',adminName:'Demo Admin',mobile:'9000000001',email:'demo@example.com',country:'India',state:'Maharashtra',district:'Nagpur',city:'Nagpur',created:d(y,1),adminId:'M001'};
+  const M=[['M001','Demo Admin','Self (Family Admin)','Nagpur','9000000001','family'],['M002','Demo Father','Father','Bhandara','','own'],['M003','Demo Mother','Mother','Pune','','family'],['M004','Demo Sister','Sister','Mumbai','','own'],['M005','Demo Brother','Brother','Nashik','','own']]
+   .map(a=>({id:a[0],name:a[1],relation:a[2],city:a[3],district:'',state:'Maharashtra',mobile:a[4],consent:true,permission:a[5],cards:[]}));M.forEach(m=>m.cards.push(newCard(m)));
+  const sal=hex(8);
+  sha(sal+'demo1234').then(h=>{S.pw={salt:sal,h};save();});
+  const P=[],id=()=>'PU-'+hex(4);const T={met:['Metformin','Metformin','500 mg'],aml:['Amlodipine','Amlodipine','5 mg'],ato:['Atorvastatin','Atorvastatin','10 mg']};
+  const buy=(m,k,cat,brand,packs,mrp,paid,date,ver)=>P.push({id:id(),memberId:m,medName:T[k][0],ingredient:T[k][1],strength:T[k][2],form:'Tablet',release:'',brand,category:cat,date,qty:packs,packSize:30,pricePerPack:mrp,total:paid,pharmacy:'Demo Pharmacy',location:'',billFile:null,payment:'UPI',enteredBy:'Demo data',verification:ver});
+  const B='Demo Brand',G='Demo Generic',PM='Demo PMBJP';
+  buy('M001','met','Branded',B,2,150,300,d(y,3),'Unverified');buy('M001','aml','Branded',B,2,120,240,d(y,3),'Unverified');buy('M001','ato','Branded',B,2,330,660,d(y,3),'Unverified');
+  buy('M002','ato','Branded',B,2,330,660,d(y,5),'Unverified');buy('M002','met','Branded',B,2,150,300,d(y,5),'Unverified');buy('M002','aml','PMBJP-listed',PM,2,20,40,d(y,5),'Verified');
+  buy('M002','aml','Branded',B,2,120,240,d(pm,6),'Verified');
+  buy('M003','ato','Branded',B,3,330,990,d(y,8),'Unverified');buy('M003','met','Branded',B,3,150,450,d(y,8),'Unverified');buy('M003','aml','Branded',B,3,120,360,d(y,8),'Unverified');
+  buy('M004','met','Branded',B,2,150,300,d(y,10),'Unverified');buy('M004','ato','Branded',B,1,330,300,d(y,10),'Unverified');
+  buy('M005','ato','Branded',B,1,330,330,d(y,12),'Unverified');buy('M005','aml','Generic',G,2,30,60,d(y,12),'Unverified');buy('M005','met','PMBJP-listed',PM,1,10,10,d(y,12),'Unverified');
+  const pr=(k,name,cat,price,ver)=>({id:'PR-'+hex(4),ingredient:T[k][1],strength:T[k][2],form:'Tablet',release:'',name,category:cat,unitPrice:price,ptype:cat==='PMBJP-listed'?'PMBJP price list':'MRP',source:'Demo data, not a real price',ref:'',location:'',date:today(),verified:ver});
+  const PRC=[pr('met','Demo Brand Metformin','Branded',5,true),pr('met','Demo Generic Metformin','Generic',1,true),pr('met','Demo PMBJP Metformin','PMBJP-listed',0.33,true),
+   pr('aml','Demo Brand Amlodipine','Branded',4,true),pr('aml','Demo Generic Amlodipine','Generic',1,true),pr('aml','Demo PMBJP Amlodipine','PMBJP-listed',0.67,true),
+   pr('ato','Demo Brand Atorvastatin','Branded',11,true),pr('ato','Demo Generic Atorvastatin','Generic',2,false)];
+  const inc=(m,a,f)=>({id:'IN-'+hex(4),memberId:m,amount:a,period:'recurring',from:f,updated:d(y,1)});
+  const INC=[inc('M001',22000,(yr-1)+'-01-01'),inc('M001',25000,yr+'-01-01'),inc('M002',15000,yr+'-01-01'),inc('M003',10000,yr+'-01-01'),inc('M004',0,yr+'-01-01'),inc('M005',0,yr+'-01-01')];
+  S=Object.assign(blank(),{household:H,members:M,purchases:P,prices:PRC,income:INC,demo:true,auth:S.auth&&!login?S.auth:null});
+  P.forEach(p=>{p.medicineId=catId({name:p.brand,ingredient:p.ingredient,strength:p.strength,form:p.form,release:p.release,category:p.category,verification:p.verification});});
+  S.auth={memberId:'M001',role:'admin'};log('Demo family loaded');save();ui.view=null;ui.month=y;toast('Demo family loaded. All data is fictional.');go('home');}
+
+/* ============ render ============ */
+const PUBROUTES=['welcome','login','create','how'];
+function render(){stopCam();if(S.auth&&!me()){S.auth=null;}let r=(location.hash||'').slice(1);const root=$('#root');
+  if(!S.auth||!S.household){if(!PUBROUTES.includes(r))r='welcome';root.innerHTML=PUB[r]();return;}
+  const allowed=[...navFor().map(n=>n.id),...EXTRA.filter(x=>x!=='members'||isAdmin())];
+  if(!r||r==='welcome'||r==='login'||r==='create')r='home';if(!allowed.includes(r))r='home';
+  root.innerHTML=shell(r,VIEW[r]());if(r==='add-purchase')calcPurchase();
+  const v=$('#view');if(v)try{v.focus({preventScroll:true});}catch(e){}window.scrollTo(0,0);}
+window.addEventListener('hashchange',render);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal();});
+render();
+})();
+</script>
+</body>
+</html>

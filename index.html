@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family Medicine Card</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Layout idea: a long editorial page. Hero pairs the thesis with a real tablet-strip QR card; numbers get their own band. */
+  --bg:#e9efee; --surface:#ffffff; --surface2:#f2f6f5; --ink:#10262a; --muted:#566b6f; --line:#d1dcdb;
+  --brand:#0a6b67; --brand-ink:#ffffff; --brand-soft:#d6eeeb;
+  --b:#b8430f; --b-soft:#fbe5da; --g:#157a45; --g-soft:#d9f1e3; --p:#5242bd; --p-soft:#e6e2fa; --warn:#7d5200; --warn-soft:#fcefcf;
+  --f-d:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif; --f-b:'IBM Plex Sans','Segoe UI',system-ui,sans-serif; --f-m:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0b1a1c; --surface:#132629; --surface2:#0f2022; --ink:#e5efee; --muted:#94acae; --line:#264245;
+  --brand:#45c4ba; --brand-ink:#04211f; --brand-soft:#123a3a; --b:#f39565; --b-soft:#3a2216; --g:#52cd8a; --g-soft:#12331f; --p:#a597ff; --p-soft:#241f4d; --warn:#f1c260; --warn-soft:#3a2d0c; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0b1a1c; --surface:#132629; --surface2:#0f2022; --ink:#e5efee; --muted:#94acae; --line:#264245;
+  --brand:#45c4ba; --brand-ink:#04211f; --brand-soft:#123a3a; --b:#f39565; --b-soft:#3a2216; --g:#52cd8a; --g-soft:#12331f; --p:#a597ff; --p-soft:#241f4d; --warn:#f1c260; --warn-soft:#3a2d0c; color-scheme:dark;}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 var(--f-b);-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:var(--f-d);line-height:1.1;margin:0;text-wrap:balance;letter-spacing:-.015em}
+h1{font-size:clamp(34px,5.6vw,56px);font-weight:800}
+h2{font-size:clamp(26px,4.4vw,38px);font-weight:800}
+h3{font-size:18px;font-weight:700}
+p{margin:0}
+a{color:var(--brand)}
+:focus-visible{outline:3px solid var(--brand);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+.mono{font-family:var(--f-m);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.kicker{font:500 12px var(--f-m);text-transform:uppercase;letter-spacing:.09em;color:var(--brand)}
+nav.top{position:sticky;top:0;z-index:10;background:var(--surface);border-bottom:1px solid var(--line)}
+nav.top .wrap{display:flex;align-items:center;gap:18px;min-height:58px}
+nav.top .logo{font:800 16px var(--f-d);margin-right:auto;white-space:nowrap}
+nav.top a.l{color:var(--ink);text-decoration:none;font-size:14px;display:none}
+nav.top a.l:hover{color:var(--brand)}
+@media (min-width:820px){nav.top a.l{display:inline}}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);font-weight:600;text-decoration:none;color:var(--ink);font-size:15px}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.btn.pri:hover{filter:brightness(1.1)}
+.btn.sm{min-height:38px;padding:0 14px;font-size:14px}
+section{padding:64px 0;border-top:1px solid var(--line)}
+section.first{border-top:0;padding-top:44px}
+.sec-head{display:grid;gap:10px;margin-bottom:28px;max-width:62ch}
+.sec-head p{color:var(--muted);font-size:17px}
+.hero{display:grid;gap:36px;align-items:center}
+@media (min-width:900px){.hero{grid-template-columns:1.15fr .85fr}}
+.hero p.lead{font-size:19px;color:var(--muted);max-width:50ch;margin-top:18px}
+.hero .row{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.hero .art{display:flex;justify-content:center}
+.note{font-size:13px;color:var(--muted)}
+
+/* strip card */
+.mcard{--n:11px;position:relative;background:var(--surface);border:1.5px solid var(--ink);border-radius:16px;overflow:hidden;max-width:400px;width:100%}
+.mc-top{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:var(--brand);color:var(--brand-ink)}
+.mc-app{font:800 14px/1.1 var(--f-d)} .mc-app span{display:block;font:500 11px var(--f-b);opacity:.85}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;background:var(--g-soft);color:var(--g)}
+.mc-body{display:grid;grid-template-columns:1fr 120px;gap:14px;padding:16px 16px 20px;align-items:center}
+.mc-body dl{margin:0;display:grid;gap:7px}
+.mc-body dt{font:500 10px var(--f-m);text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.mc-body dd{margin:0;font-weight:600}
+.mc-body dd.big{font:800 20px/1.1 var(--f-d)}
+.mc-qr{width:120px;height:120px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+.mc-qr svg{display:block;width:100%;height:100%}
+.mc-perf{border-top:2px dashed var(--line);margin:0 16px;position:relative;height:0}
+.mc-perf::before,.mc-perf::after{content:"";position:absolute;top:-12px;width:22px;height:22px;border-radius:50%;background:var(--bg);border:1.5px solid var(--ink)}
+.mc-perf::before{left:-27px}.mc-perf::after{right:-27px}
+.mc-foot{display:flex;justify-content:space-between;padding:10px 16px 12px;font:500 11px var(--f-m);color:var(--muted)}
+
+/* flow */
+.flow{display:grid;gap:14px}
+@media (min-width:860px){.flow{grid-template-columns:1fr 72px 1fr;align-items:center}}
+.mini-cards{display:grid;gap:8px}
+.mini{display:flex;align-items:center;gap:12px;background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:10px 14px}
+.mini b{font:500 13px var(--f-m);color:var(--brand)}
+.mini span{font-size:14px}
+.mini small{margin-left:auto;color:var(--muted);font-size:12px}
+.arrow{display:grid;place-items:center;color:var(--brand);font-size:30px}
+.arrow span{transform:rotate(90deg)}
+@media (min-width:860px){.arrow span{transform:none}}
+.master{background:var(--ink);color:var(--bg);border-radius:16px;padding:20px;display:grid;gap:10px}
+.master h3{color:var(--bg)}
+.master li{margin:0 0 4px}
+.master ul{margin:0;padding-left:18px;font-size:15px}
+.master .tag{font:500 11px var(--f-m);letter-spacing:.08em;text-transform:uppercase;opacity:.7}
+
+/* numbers */
+.band{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px}
+.stats{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.stat{padding:4px 0}
+.stat .l{font-size:13px;color:var(--muted)}
+.stat .v{font:800 clamp(28px,5vw,40px)/1.1 var(--f-d);font-variant-numeric:tabular-nums}
+.stat .n{font-size:12.5px;color:var(--muted)}
+.stat.hot .v{color:var(--brand)}
+.calc{display:grid;gap:14px;margin-top:20px;padding-top:20px;border-top:1.5px dashed var(--line)}
+@media (min-width:700px){.calc{grid-template-columns:1fr 1fr}}
+.calc label{display:block;font-weight:600;font-size:14px;margin-bottom:5px}
+.calc input{width:100%;min-height:46px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;background:var(--surface);color:var(--ink);font:inherit}
+.formula{font:500 14px/1.6 var(--f-m);background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;overflow-x:auto}
+.cols3{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:8px;align-content:start}
+.card p{color:var(--muted);font-size:15px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:13px;padding:3px 10px;border-radius:99px;justify-self:start}
+.pb{background:var(--b-soft);color:var(--b)}.pg{background:var(--g-soft);color:var(--g)}.pp{background:var(--p-soft);color:var(--p)}.pw{background:var(--warn-soft);color:var(--warn)}
+ol.steps{counter-reset:s;list-style:none;margin:0;padding:0;display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:40px 1fr;gap:14px}
+ol.steps li::before{content:counter(s);width:40px;height:40px;border-radius:50%;background:var(--brand);color:var(--brand-ink);display:grid;place-items:center;font:700 15px var(--f-m)}
+ol.steps b{display:block;font-family:var(--f-d);font-size:18px}
+ol.steps span{color:var(--muted);font-size:15px}
+
+/* projection bars */
+.proj{display:grid;gap:16px}
+.bar{display:grid;gap:6px}
+.bar .t{display:flex;justify-content:space-between;gap:10px;font-weight:600;flex-wrap:wrap}
+.bar .t span:last-child{font-family:var(--f-m);font-variant-numeric:tabular-nums}
+.bar .track{height:30px;background:var(--surface2);border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.bar .fill{height:100%}
+.bar .fill.b{background:var(--b)}
+.bar .fill.g{background:var(--g);background-image:radial-gradient(rgba(255,255,255,.4) 1.2px,transparent 1.6px);background-size:6px 6px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line)}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.two{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.list{margin:0;padding-left:18px;display:grid;gap:6px}
+footer{padding:40px 0 56px;border-top:1px solid var(--line)}
+footer p{font-size:14px;color:var(--muted);max-width:75ch}
+footer b{color:var(--ink)}
+.cta{background:var(--brand);color:var(--brand-ink);border-radius:20px;padding:34px 24px;display:grid;gap:14px;justify-items:start}
+.cta h2{color:var(--brand-ink)}
+.cta .btn{background:var(--brand-ink);color:var(--brand);border-color:var(--brand-ink)}
+</style>
+</head>
+<body>
+<nav class="top" aria-label="Site"><div class="wrap"><span class="logo">Family Medicine Card</span><a class="l" href="#idea">The idea</a><a class="l" href="#how">How it works</a><a class="l" href="#numbers">Numbers</a><a class="l" href="#model">25-year model</a><a class="l" href="#safe">Safeguards</a><a class="btn pri sm" href="app.html">Open the app</a></div></nav>
+
+<main>
+<section class="first"><div class="wrap hero">
+ <div>
+  <div class="kicker">Research innovation · Branded vs. Generic Medicines</div>
+  <h1>One family. Five medicine cards. One clear view of what medicines cost.</h1>
+  <p class="lead">Every member carries a QR card with their own medicine history and bills. All the cards feed one Family Master Account that compares branded and generic prices and shows how much of the shared household budget goes to medicines.</p>
+  <div class="row"><a class="btn pri" href="app.html">Open the app</a><a class="btn" href="#how">See how it works</a></div>
+  <p class="note" style="margin-top:14px">The demo uses fictional data only. Nothing here is a medical recommendation.</p>
+ </div>
+ <div class="art"><div id="heroCard" style="width:100%;display:flex;justify-content:center"></div></div>
+</div></section>
+
+<section id="idea"><div class="wrap">
+ <div class="sec-head"><div class="kicker">The idea</div><h2>Separate histories, joined cost picture</h2><p>People in one family often live in different cities and buy medicines from different pharmacies. Each person keeps a private record. The family sees the combined cost, but only with each member's consent.</p></div>
+ <div class="flow">
+  <div class="mini-cards" aria-label="Five individual cards">
+   <div class="mini"><b>M001</b><span>Individual card</span><small>Nagpur</small></div>
+   <div class="mini"><b>M002</b><span>Individual card</span><small>Bhandara</small></div>
+   <div class="mini"><b>M003</b><span>Individual card</span><small>Pune</small></div>
+   <div class="mini"><b>M004</b><span>Individual card</span><small>Mumbai</small></div>
+   <div class="mini"><b>M005</b><span>Individual card</span><small>Nashik</small></div>
+  </div>
+  <div class="arrow" aria-hidden="true"><span>➜</span></div>
+  <div class="master"><span class="tag">Family Master Account</span><h3>One account, five records kept apart</h3>
+   <ul><li>Individual and combined medicine spending</li><li>Branded, generic and PMBJP-listed costs, separately</li><li>Share of the shared household income spent on medicines</li><li>Potential and actual savings, never mixed</li></ul></div>
+ </div>
+ <p class="note" style="margin-top:14px">Sample member IDs and cities from the demo family. The design allows more members in a later version.</p>
+</div></section>
+
+<section id="how"><div class="wrap">
+ <div class="sec-head"><div class="kicker">How it works</div><h2>From prescription to family dashboard</h2></div>
+ <ol class="steps">
+  <li><div><b>Create the family account</b><span>The Family Admin adds up to five member profiles and decides who may see the family dashboard.</span></div></li>
+  <li><div><b>Print or save each QR card</b><span>Every card holds only a random code. A lost card can be deactivated and replaced.</span></div></li>
+  <li><div><b>Scan, log in, open your card</b><span>Each member sees only their own prescriptions, purchases and bills.</span></div></li>
+  <li><div><b>Photograph the prescription and bill</b><span>Images attach to the member's record. Reading the text automatically (OCR) comes in a later version.</span></div></li>
+  <li><div><b>Enter what was bought and paid</b><span>The app stores the amount actually paid, after discounts, apart from the printed MRP.</span></div></li>
+  <li><div><b>Read the family picture</b><span>Totals, burden on the shared budget and verified price comparisons appear in the Family Master Account.</span></div></li>
+ </ol>
+ <div style="margin-top:26px"><a class="btn pri" href="app.html">Try it with the demo family</a></div>
+</div></section>
+
+<section id="compare"><div class="wrap">
+ <div class="sec-head"><div class="kicker">Honest comparison</div><h2>Three kinds of medicine, never blurred</h2><p>A generic is not automatically a PMBJP-listed medicine, and a price gap is not a saving until it is checked.</p></div>
+ <div class="cols3">
+  <div class="card"><span class="pill pb">▲ Branded</span><h3>Branded product</h3><p>Priced by its brand. Compared only with products that match in ingredient, strength, dosage form and release type.</p></div>
+  <div class="card"><span class="pill pg">● Generic</span><h3>Generic product</h3><p>Same active ingredient sold under a non-brand name. Not assumed to be on the PMBJP list.</p></div>
+  <div class="card"><span class="pill pp">◆ PMBJP-listed</span><h3>PMBJP-listed</h3><p>Marked as listed only when the price source says so. Every price keeps its source and date.</p></div>
+ </div>
+ <div class="two" style="margin-top:20px">
+  <div class="card"><span class="pill pw">Comparison Not Verified</span><h3>When products do not match</h3><p>If a match or source is unchecked, the app shows no saving at all. It never guesses an ingredient, strength or release type from an unclear name.</p></div>
+  <div class="card"><h3>Potential vs. actual savings</h3><div class="formula">Potential = (matched branded unit price − matched generic unit price) × comparable quantity</div><p>Actual savings appear only when verified purchases of equivalent medicines and quantities prove them.</p></div>
+ </div>
+ <p class="note" style="margin-top:16px"><b>Not a medical recommendation.</b> The app never advises changing or stopping a prescribed medicine. Any substitution is confirmed by a prescriber or pharmacist.</p>
+</div></section>
+
+<section id="numbers"><div class="wrap">
+ <div class="sec-head"><div class="kicker">The burden on the household</div><h2>How much of the shared budget goes to medicines?</h2><p>Income counts only what each member puts into the common household budget, not every salary.</p></div>
+ <div class="band">
+  <div class="stats" aria-live="polite">
+   <div class="stat"><div class="l">Total shared monthly income</div><div class="v" id="oInc">₹50,000</div><div class="n">₹25,000 + ₹15,000 + ₹10,000 + ₹0 + ₹0</div></div>
+   <div class="stat"><div class="l">Monthly medicine expenditure</div><div class="v" id="oExp">₹5,000</div><div class="n">Sum of five members</div></div>
+   <div class="stat hot"><div class="l">Medicine burden</div><div class="v" id="oBur">10%</div><div class="n">Spending ÷ shared income</div></div>
+   <div class="stat"><div class="l">Balance after medicine expenses only</div><div class="v" id="oBal">₹45,000</div><div class="n">Not the family's savings</div></div>
+  </div>
+  <div class="calc">
+   <div><label for="inInc">Try it: shared monthly income (₹)</label><input id="inInc" type="number" min="0" step="1000" value="50000" inputmode="numeric"></div>
+   <div><label for="inExp">Try it: monthly medicine spending (₹)</label><input id="inExp" type="number" min="0" step="100" value="5000" inputmode="numeric"></div>
+  </div>
+  <p class="note" style="margin-top:12px">Demo values for testing the app, not research findings. If income is zero or missing, the app shows "Income information required" instead of a percentage.</p>
+ </div>
+ <div class="two" style="margin-top:20px">
+  <div class="formula">Medicine burden (%) = monthly family medicine expenditure ÷ total shared monthly income × 100</div>
+  <div class="formula">Balance after medicine expenses only = total shared monthly income − monthly medicine expenditure</div>
+ </div>
+</div></section>
+
+<section id="model"><div class="wrap">
+ <div class="sec-head"><div class="kicker">Research model</div><h2>The 25-year household comparison</h2><p>Two hypothetical chronic patients, each taking one tablet a day of Metformin 500 mg, Amlodipine 5 mg and Atorvastatin 10 mg, 365 days a year.</p></div>
+ <div class="band proj">
+  <div class="bar"><div class="t"><span>Branded, 25 years</span><span>₹1,79,150</span></div><div class="track"><div class="fill b" style="width:100%"></div></div></div>
+  <div class="bar"><div class="t"><span>Generic, 25 years</span><span>₹35,775</span></div><div class="track"><div class="fill g" style="width:19.97%"></div></div></div>
+  <div class="scroll"><table><thead><tr><th></th><th class="r">Branded</th><th class="r">Generic</th><th class="r">Difference</th></tr></thead><tbody>
+   <tr><td>Annual model cost</td><td class="r">≈ ₹7,166</td><td class="r">≈ ₹1,431</td><td class="r">≈ ₹5,735</td></tr>
+   <tr><td><b>25-year projection</b></td><td class="r"><b>≈ ₹1,79,150</b></td><td class="r"><b>≈ ₹35,775</b></td><td class="r"><b>≈ ₹1,43,375</b></td></tr></tbody></table></div>
+  <p class="note">Model-based projection, not app-user spending. Price inputs: PharmEasy MRP and PMBI price list, accessed 18 October 2026. Assumes unchanged prices, unchanged medicine use and no inflation. Actual future costs may differ.</p>
+ </div>
+</div></section>
+
+<section id="safe"><div class="wrap">
+ <div class="sec-head"><div class="kicker">Safeguards</div><h2>Private by design</h2></div>
+ <div class="cols3">
+  <div class="card"><h3>Nothing personal in the QR</h3><p>The code is a random token. No name, medicine list, phone number or income is stored in it.</p></div>
+  <div class="card"><h3>Consent before sharing</h3><p>A member's records join the Family Master Account only after their consent, which they can withdraw.</p></div>
+  <div class="card"><h3>Role-based access</h3><p>Members edit only their own records. Household income is visible to the Family Admin only.</p></div>
+  <div class="card"><h3>Lost cards</h3><p>The Family Admin can deactivate a card and issue a new one. The old code stops working.</p></div>
+  <div class="card"><h3>Audit record</h3><p>Important changes are logged with who made them and when.</p></div>
+  <div class="card"><h3>Fictional first demo</h3><p>The first demonstration uses invented data. Samples, unverified records and model projections are always labelled.</p></div>
+ </div>
+</div></section>
+
+<section id="roadmap"><div class="wrap">
+ <div class="sec-head"><div class="kicker">Roadmap</div><h2>Version 1 and what comes next</h2></div>
+ <div class="two">
+  <div class="card"><h3>Version 1</h3><ul class="list"><li>Family account and five member profiles</li><li>Five individual QR cards</li><li>Manual medicine and purchase entry</li><li>Family income contribution entry</li><li>Family Master Account</li><li>Branded vs. generic comparison</li><li>Monthly expenditure, burden and balance</li></ul></div>
+  <div class="card"><h3>Later versions</h3><ul class="list"><li>OCR for prescriptions and bills</li><li>Pharmacist verification</li><li>Larger medicine catalogue and automatic price updates</li><li>Offline entry with synchronisation</li><li>PDF and spreadsheet reports</li><li>Android app installation</li><li>More members and multiple households</li></ul></div>
+ </div>
+</div></section>
+
+<section><div class="wrap"><div class="cta"><h2>See the demo family</h2><p>Open the working prototype in your browser. It runs on a phone or a computer and keeps data on your device.</p><a class="btn" href="app.html">Open the app</a></div></div></section>
+</main>
+
+<footer><div class="wrap"><p><b>Research project:</b> Branded vs. Generic Medicines: A 25-Year Household Cost Comparison. The Family Medicine Card & Cost Tracker is the proposed innovation within this research. All figures marked demo or model are illustrative, not research findings.</p></div></footer>
+
+<script>
+/* Minimal QR Code encoder: byte mode, error-correction level M, versions 1-10. */
+const QRM = (() => {
+  const ECC = [-1,10,16,26,18,24,16,18,22,22,26];
+  const BLK = [-1,1,1,1,2,2,4,4,4,5,5];
+  const raw = v => { let r = (16*v+128)*v+64; if (v >= 2) { const n = Math.floor(v/7)+2; r -= (25*n-10)*n-55; if (v >= 7) r -= 36; } return r; };
+  const mul = (x,y) => { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z; };
+  const divisor = n => { const r = new Array(n).fill(0); r[n-1] = 1; let root = 1; for (let i = 0; i < n; i++) { for (let j = 0; j < n; j++) { r[j] = mul(r[j], root); if (j+1 < n) r[j] ^= r[j+1]; } root = mul(root, 2); } return r; };
+  const remainder = (data, div) => { const r = new Array(div.length).fill(0); for (const b of data) { const f = b ^ r.shift(); r.push(0); div.forEach((c,i) => { r[i] ^= mul(c, f); }); } return r; };
+  function penalty(M, N) {
+    let p = 0, dark = 0;
+    for (let a = 0; a < N; a++) for (let dir = 0; dir < 2; dir++) {
+      let run = 1;
+      for (let i = 1; i < N; i++) {
+        const x = dir ? M[i][a] : M[a][i], y = dir ? M[i-1][a] : M[a][i-1];
+        if (x === y) { run++; if (run === 5) p += 3; else if (run > 5) p++; } else run = 1;
+      }
+    }
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      if (M[y][x]) dark++;
+      if (x < N-1 && y < N-1 && M[y][x] === M[y][x+1] && M[y][x] === M[y+1][x] && M[y][x] === M[y+1][x+1]) p += 3;
+    }
+    return p + Math.floor(Math.abs(dark*20 - N*N*10) / (N*N)) * 10;
+  }
+  function encode(text) {
+    const bytes = Array.from(new TextEncoder().encode(text));
+    let ver = 1, cap = 0;
+    for (; ver <= 10; ver++) { cap = Math.floor(raw(ver)/8) - ECC[ver]*BLK[ver]; if (4 + (ver < 10 ? 8 : 16) + bytes.length*8 <= cap*8) break; }
+    if (ver > 10) throw new Error('QR text too long');
+    const bits = [];
+    const push = (v, n) => { for (let i = n-1; i >= 0; i--) bits.push((v >>> i) & 1); };
+    push(4, 4); push(bytes.length, ver < 10 ? 8 : 16); bytes.forEach(b => push(b, 8));
+    push(0, Math.min(4, cap*8 - bits.length)); push(0, (8 - bits.length % 8) % 8);
+    for (let pad = 0xEC; bits.length < cap*8; pad ^= 0xEC ^ 0x11) push(pad, 8);
+    const data = [];
+    for (let i = 0; i < bits.length; i += 8) data.push(parseInt(bits.slice(i, i+8).join(''), 2));
+    const nb = BLK[ver], el = ECC[ver], rc = Math.floor(raw(ver)/8), ns = nb - rc % nb, sl = Math.floor(rc/nb);
+    const div = divisor(el), blocks = [];
+    for (let i = 0, k = 0; i < nb; i++) {
+      const dat = data.slice(k, k + sl - el + (i < ns ? 0 : 1)); k += dat.length;
+      const ecc = remainder(dat, div);
+      if (i < ns) dat.push(0);
+      blocks.push(dat.concat(ecc));
+    }
+    const all = [];
+    for (let i = 0; i < blocks[0].length; i++) blocks.forEach((b, j) => { if (i !== sl - el || j >= ns) all.push(b[i]); });
+    const N = ver*4 + 17;
+    const M = Array.from({length:N}, () => Array(N).fill(false));
+    const Fn = Array.from({length:N}, () => Array(N).fill(false));
+    const set = (x, y, d) => { M[y][x] = d; Fn[y][x] = true; };
+    for (let i = 0; i < N; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+    [[3,3],[N-4,3],[3,N-4]].forEach(([x,y]) => { for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+      const d = Math.max(Math.abs(dx), Math.abs(dy)), xx = x+dx, yy = y+dy;
+      if (xx >= 0 && xx < N && yy >= 0 && yy < N) set(xx, yy, d !== 2 && d !== 4);
+    } });
+    const na = ver > 1 ? Math.floor(ver/7) + 2 : 0;
+    if (na) {
+      const step = Math.ceil((ver*4+4)/(na*2-2))*2, pos = [6];
+      for (let p = N-7; pos.length < na; p -= step) pos.splice(1, 0, p);
+      pos.forEach((px, i) => pos.forEach((py, j) => {
+        if ((i === 0 && j === 0) || (i === 0 && j === na-1) || (i === na-1 && j === 0)) return;
+        for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(px+dx, py+dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+      }));
+    }
+    const fmt = mask => {
+      const d = mask; let r = d; for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537);
+      const b = ((d << 10) | r) ^ 0x5412, g = i => ((b >>> i) & 1) !== 0;
+      for (let i = 0; i <= 5; i++) set(8, i, g(i));
+      set(8, 7, g(6)); set(8, 8, g(7)); set(7, 8, g(8));
+      for (let i = 9; i < 15; i++) set(14-i, 8, g(i));
+      for (let i = 0; i < 8; i++) set(N-1-i, 8, g(i));
+      for (let i = 8; i < 15; i++) set(8, N-15+i, g(i));
+      set(8, N-8, true);
+    };
+    fmt(0);
+    if (ver >= 7) {
+      let r = ver; for (let i = 0; i < 12; i++) r = (r << 1) ^ ((r >>> 11) * 0x1F25);
+      const b = (ver << 12) | r;
+      for (let i = 0; i < 18; i++) { const c = ((b >>> i) & 1) !== 0, a = N-11 + i % 3, q = Math.floor(i/3); set(a, q, c); set(q, a, c); }
+    }
+    let bi = 0;
+    for (let right = N-1; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      for (let vert = 0; vert < N; vert++) for (let j = 0; j < 2; j++) {
+        const x = right - j, up = ((right+1) & 2) === 0, y = up ? N-1-vert : vert;
+        if (!Fn[y][x] && bi < all.length*8) { M[y][x] = ((all[bi >>> 3] >>> (7 - (bi & 7))) & 1) !== 0; bi++; }
+      }
+    }
+    const maskFn = [(x,y)=>(x+y)%2===0,(x,y)=>y%2===0,(x,y)=>x%3===0,(x,y)=>(x+y)%3===0,(x,y)=>(Math.floor(x/3)+Math.floor(y/2))%2===0,(x,y)=>x*y%2+x*y%3===0,(x,y)=>(x*y%2+x*y%3)%2===0,(x,y)=>((x+y)%2+x*y%3)%2===0];
+    const apply = m => { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!Fn[y][x] && maskFn[m](x, y)) M[y][x] = !M[y][x]; };
+    let best = 0, bestP = Infinity;
+    for (let m = 0; m < 8; m++) { apply(m); fmt(m); const p = penalty(M, N); if (p < bestP) { bestP = p; best = m; } apply(m); }
+    apply(best); fmt(best);
+    return { size: N, modules: M };
+  }
+  function svg(text, opt = {}) {
+    const q = encode(text), b = opt.border ?? 3, n = q.size + b*2;
+    let d = '';
+    q.modules.forEach((row, y) => row.forEach((on, x) => { if (on) d += `M${x+b} ${y+b}h1v1h-1z`; }));
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges" role="img" aria-label="${opt.label || 'QR code'}"><rect width="${n}" height="${n}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+  }
+  return { encode, svg };
+})();
+
+</script>
+<script>
+(function(){
+  try{
+    var svg=QRM.svg('FMC1:SAMPLE-CARD-NOT-VALID',{label:'Sample QR code'});
+    document.getElementById('heroCard').innerHTML='<article class="mcard" aria-label="Sample medicine card"><div class="mc-top"><div class="mc-app">Family Medicine Card<span>& Cost Tracker</span></div><span class="chip">Active</span></div><div class="mc-body"><dl><div><dt>Family Account ID</dt><dd class="mono">FAM-DEMO01</dd></div><div><dt>Member</dt><dd class="big">Demo Mother</dd></div><div><dt>Member ID · City</dt><dd><span class="mono">M003</span> · Pune</dd></div></dl><div class="mc-qr">'+svg+'</div></div><div class="mc-perf"></div><div class="mc-foot"><span>C-M003-1</span><span>Sample card, not valid</span></div></article>';
+  }catch(e){}
+  var fmt=function(n){return '₹'+Math.round(n).toLocaleString('en-IN');};
+  var i=document.getElementById('inInc'),x=document.getElementById('inExp');
+  function upd(){var inc=parseFloat(i.value)||0,exp=parseFloat(x.value)||0;
+    document.getElementById('oInc').textContent=fmt(inc);document.getElementById('oExp').textContent=fmt(exp);
+    var b=document.getElementById('oBur'),l=document.getElementById('oBal');
+    if(inc<=0){b.textContent='Income information required';l.textContent='Income information required';b.style.fontSize=l.style.fontSize='16px';}
+    else{b.style.fontSize=l.style.fontSize='';b.textContent=(Math.round(exp/inc*1000)/10)+'%';l.textContent=fmt(inc-exp);}}
+  i.addEventListener('input',upd);x.addEventListener('input',upd);
+})();
+</script>
+</body>
+</html>
